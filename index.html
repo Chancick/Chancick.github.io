@@ -2175,7 +2175,7 @@ try{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({model:TEXT_MODEL,messages,stream:true,temperature:0.6}),
+body:JSON.stringify({model:TEXT_MODEL,messages}),
 signal:controller.signal
 });
 if(!resp.ok){const err=await resp.text().catch(()=>"");throw new Error(`HTTP ${resp.status}${err?": "+err.slice(0,160):""}`)}
