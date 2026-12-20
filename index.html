@@ -472,9 +472,15 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "no-stream-3";
+const BUILD = "chain-5";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
+const MODEL_CHAIN = [
+"am/free",
+"am/nemotron-3.5-lightning-30b-a3b",
+"am/laguna-xs-2.1",
+"am/nemotron-3-nano-omni-30b-a3b-reasoning"
+];
 const API_TIMEOUT = 60000;
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
@@ -534,6 +540,7 @@ prompt_reset:"Сбросить промт",prompt_reset_done:"Промт сбр�
 chat_intro:"Привет! Я ИИ-помощник по дневнику. Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З. Команды: /help",
 chat_placeholder:"Спроси про ДЗ или расписание… (/help)",
 err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",err_timeout:"Превышено время ожидания",
+err_provider:"ИИ-провайдер сейчас отклоняет запросы. Я перебрал все бесплатные модели — ни одна не ответила. Подожди минуту и попробуй снова.",
 comment:"Комментарий",plus:"+",minus:"−",neutral:"0",collapse:"Свернуть",expand:"Развернуть",
 sign_hint:"Знак — только похвала или замечание, на средний балл не влияет",
 kr_title:"Контрольные работы",kr_add:"+ добавить КР",kr_empty:"Контрольных пока нет",
@@ -612,6 +619,7 @@ prompt_reset:"Reset prompt",prompt_reset_done:"Prompt reset",prompt_saved:"Promp
 chat_intro:"Hi! I'm your diary AI assistant. I can check the schedule, average grade, add or delete homework. Commands: /help",
 chat_placeholder:"Ask about homework or schedule… (/help)",
 err_req:"Request error: ",err_empty:"Empty response from server",err_timeout:"Request timed out",
+err_provider:"The AI provider is rejecting requests right now. I tried every free model and none answered. Wait a minute and try again.",
 comment:"Comment",plus:"+",minus:"−",neutral:"0",collapse:"Collapse",expand:"Expand",
 sign_hint:"The sign is praise or a remark only — it does not affect the average",
 kr_title:"Tests",kr_add:"+ add test",kr_empty:"No tests yet",
@@ -854,6 +862,11 @@ const key=dateKey(d);
 return {...f,key,days:daysBetweenInclusive(tk,key)-1,name:state.lang==="en"?f.en:f.ru,desc:state.lang==="en"?f.den:f.dru};
 }).sort((a,b)=>a.days-b.days);
 return limit?arr.slice(0,limit):arr;
+}
+function weekDateMap(){
+const names=DAY_NAMES();const out=[];
+for(let i=0;i<8;i++){const k=addDaysKey(todayDateKey(),i);out.push(`${names[dateToDayKey(k)]}=${k}`);}
+return out.join(", ");
 }
 let selectedDate = state.selectedDate || todayDateKey();
 let calendarWeekStart = mondayOf(keyToDate(selectedDate));
@@ -2159,6 +2172,7 @@ nowBlock=fest&&fest.official?`Сегодня праздник — ${fest.name}. 
 const festLines=upcomingFestivals(4).map(f=>`${f.name} (${f.key}${f.official?", official day off":""})`).join("; ");
 return `${currentPersona()}
 Selected date in calendar: ${selectedDate}; today: ${todayDateKey()}; current time: ${new Date().toTimeString().slice(0,5)}.
+DATE MAP (weekday=date for the next 8 days, use it to resolve "понедельник/завтра/послезавтра" correctly): ${weekDateMap()}
 Overall average grade: ${ov!==null?ov.toFixed(2):"—"}.
 ACADEMIC SYSTEM: ${state.academicSystem==="trimesters"?"trimesters (3 trimesters, 2 modules each, 6 modules total, breaks after each module)":"quarters (4 quarters)"}. Current period: ${currentPeriodLabel()}.
 ${fest?`TODAY IS A HOLIDAY/FESTIVAL: ${fest.name}${fest.official?" (official day off, no lessons)":""}.`:""}
@@ -2370,25 +2384,32 @@ if(activeView==="avg") renderAvg(false);
 return applied;
 }
 function showError(text){const box=$("#msgs");const el=document.createElement("div");el.className="msg err";el.textContent=text;box.appendChild(el);scrollChat()}
+function modelOrder(){
+const good=LS.get("goodModel",null);
+const arr=MODEL_CHAIN.slice();
+if(good&&arr.includes(good)){arr.splice(arr.indexOf(good),1);arr.unshift(good);}
+return arr;
+}
 async function askAI(userText){
 const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
 const sys=buildSystemPrompt();
 const hist=state.history.slice(-8).map(m=>({role:m.role,content:m.content}));
+const fullMsgs=[{role:"system",content:sys},...hist];
 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);
 let aiEl=null;
-const call=async(messages)=>{
+const call=async(model,messages)=>{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 cache:"no-store",
-body:JSON.stringify({model:TEXT_MODEL,messages}),
+body:JSON.stringify({model,messages}),
 signal:controller.signal
 });
 if(!resp.ok){
 const t=await resp.text().catch(()=> "");
-const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,160):""}`);
+const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,200):""}`);
 e.status=resp.status;throw e;
 }
 const ct=(resp.headers.get("Content-Type")||"").toLowerCase();
@@ -2417,33 +2438,42 @@ aiEl.textContent=text||think;scrollChat();
 }
 return {text,think};
 };
+const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
 try{
 typing.remove();
 aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
-let out;
+let out=null,lastErr=null;
+for(const model of modelOrder()){
 try{
-out=await call([{role:"system",content:sys},...hist]);
+const o=await call(model,fullMsgs);
+if(usable(o)){out=o;LS.set("goodModel",model);break;}
+aiEl.textContent="";
 }catch(e){
 if(e.name==="AbortError")throw e;
-if(e.status===400||e.status===404||e.status===413||e.status===422){
-aiEl.textContent="";
+lastErr=e;aiEl.textContent="";
+if(!(e.status===400||e.status===404||e.status===413||e.status===422||e.status===429||(e.status&&e.status>=500)))throw e;
+}
+}
+if(!out){
+const minimal=[{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}];
+for(const model of modelOrder()){
 try{
-out=await call([{role:"system",content:sys},...hist.slice(-2)]);
-}catch(e2){
-if(e2.name==="AbortError")throw e2;
+const o=await call(model,minimal);
+if(usable(o)){out=o;LS.set("goodModel",model);break;}
 aiEl.textContent="";
-out=await call([{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}]);
+}catch(e){
+if(e.name==="AbortError")throw e;
+lastErr=e;aiEl.textContent="";
 }
-}else throw e;
 }
-let raw=(out.text.trim()?out.text:out.think).trim();
-if(!raw){
-aiEl.textContent="";
-const o2=await call([{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}]);
-raw=(o2.text.trim()?o2.text:o2.think).trim();
 }
 clearTimeout(timer);
-if(!raw){aiEl.remove();throw new Error(T("err_empty"));}
+if(!out){
+aiEl.remove();
+if(lastErr)console.error("AI provider error:",lastErr);
+const e=new Error(T("err_provider"));e.friendly=true;throw e;
+}
+const raw=(String(out.text).trim()?out.text:out.think).trim();
 const{clean,actions}=extractActions(raw);
 let finalText=clean;
 if(actions.length){
@@ -2459,7 +2489,10 @@ state.history.push({role:"assistant",content:finalText.trim()});save("history");
 scrollChat();
 }catch(e){
 clearTimeout(timer);typing.remove();if(aiEl)aiEl.remove();state.history.pop();save("history");
-const msg=e.name==="AbortError"?T("err_timeout"):(T("err_req")+e.message);
+let msg;
+if(e.name==="AbortError")msg=T("err_timeout");
+else if(e.friendly)msg=e.message;
+else{console.error("AI error:",e);msg=T("err_provider");}
 showError(msg);
 }
 }
