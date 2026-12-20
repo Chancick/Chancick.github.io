@@ -1783,7 +1783,7 @@ $("#mSave").onclick=()=>{
 const grade={v:chosen,sign,note:($("#mNote")?.value||"").trim(),kr:isKr};
 if(!state.grades[subject]) state.grades[subject]=[];
 if(selectedIdx>=0){ state.grades[subject][selectedIdx]=grade; toast(T("update_grade")); }
-else { state.grades[subject].push(grade; toast(T("add_grade")); }
+else { state.grades[subject].push(grade); toast(T("add_grade")); }
 if(isKr){
 const d=dateStr||selectedDate;
 if(isWeekendDateKey(d)) toast(T("weekend_not_allowed"));
