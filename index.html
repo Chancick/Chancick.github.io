@@ -70,22 +70,20 @@ transition:background .5s var(--ease), box-shadow .5s var(--ease);
 @keyframes heroIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 .hero.soon{background:linear-gradient(135deg,#fde047,#f59e0b)}
 .hero.now{background:linear-gradient(135deg,#4ade80,#16a34a);color:#03220f;box-shadow:0 12px 34px rgba(34,197,94,.3)}
-.hero.break{background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 12px 34px rgba(234,88,12,.35)}
 .hero.free{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 12px 34px rgba(124,58,237,.3)}
-.hero.done{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 12px 34px rgba(59,130,246,.35)}
+.hero.done{background:linear-gradient(135deg,#6d28d9,#a855f7);color:#fff;box-shadow:0 12px 34px rgba(109,40,217,.35)}
 .hero-top{display:flex;align-items:flex-start;gap:12px}
 .hero-left{flex:1;min-width:0}
 .hero-kicker{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.8}
 .hero-subj{font-size:21px;font-weight:800;letter-spacing:-.3px;margin-top:3px;line-height:1.15}
 .hero-meta{font-size:12px;font-weight:600;opacity:.85;margin-top:3px}
-.hero-ring{width:84px;height:84px;flex:0 0 auto;position:relative;display:grid;place-items:center}
-.hero-ring svg{width:84px;height:84px;transform:rotate(-90deg)}
-.hero-ring .ring-bg{fill:none;stroke:rgba(255,255,255,.18);stroke-width:3}
-.hero-ring .ring-fg{fill:none;stroke:rgba(255,255,255,.95);stroke-width:3;stroke-linecap:round;
-stroke-dasharray:238.76;stroke-dashoffset:0;transition:stroke-dashoffset .6s linear}
-.hero-ring .ring-in{position:absolute;text-align:center;line-height:1.1}
-.hero-ring .ring-t{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
-.hero-ring .ring-l{font-size:8.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.4px;color:#fff}
+.hero-ring{width:84px;height:84px;flex:0 0 auto;border-radius:50%;position:relative;display:grid;place-items:center;
+background:conic-gradient(rgba(255,255,255,.92) calc(var(--p,0)*1%), rgba(255,255,255,.28) 0);
+transition:background .6s linear}
+.hero-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:rgba(255,255,255,.18);backdrop-filter:blur(4px)}
+.hero-ring .ring-in{position:relative;text-align:center;line-height:1.1}
+.hero-ring .ring-t{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero-ring .ring-l{font-size:8.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.4px}
 .hero-bottom{display:flex;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.12)}
 .hero-bottom .col{flex:1}
 .hero-bottom .lbl{font-size:10px;font-weight:700;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
@@ -100,10 +98,6 @@ display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--mut
 .today-row.now .today-num{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.08)}
 .today-row.past{opacity:.42}
 .today-subj{font-weight:700;font-size:13.5px}
-.today-subj .kr-tag{font-size:9.5px;font-weight:700;color:var(--kr);border:1px solid rgba(255,92,92,.5);
-border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:middle;letter-spacing:.3px;text-transform:uppercase}
-.today-subj .n-tag{font-size:9.5px;font-weight:700;color:var(--bad);border:1px solid rgba(255,92,92,.5);
-border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle}
 .today-meta{font-size:11px;color:var(--muted);margin-top:1px}
 .today-grade{margin-left:auto;min-width:34px;height:30px;padding:0 9px;border-radius:8px;background:var(--panel2);
 border:1px solid var(--stroke);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;display:grid;place-items:center}
@@ -451,7 +445,6 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-/* Прокси на Rust: ключ не в браузере */
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/nemotron-3-ultra-550b-a55b";
 const API_TIMEOUT = 60000;
@@ -512,8 +505,8 @@ edit_title:"Изменить расписание",edit_day:"День",edit_add:
 edit_added:"Урок добавлен",edit_removed:"Урок удалён",edit_reset_done:"День сброшен к стандартному",
 edit_pick_subj:"Выбери предмет",edit_or_custom:"Или впиши свой",
 home_today_lessons:"Уроки сегодня",home_today_hw:"Домашние задания",home_all_days:"Все дни →",
-home_soon:"СКОРО УРОК",home_now:"ИДЁТ УРОК",home_break:"ПЕРЕМЕНА",home_free:"СВОБОДНО",home_done:"УРОКИ ЗАКОНЧИЛИСЬ",
-home_until:"до начала урока",home_until_end:"до конца урока",home_until_break_end:"до конца перемены",home_start:"Первый урок",home_end:"Конец уроков",
+home_soon:"СКОРО УРОК",home_now:"ИДЁТ УРОК",home_free:"СВОБОДНО",home_done:"УРОКИ ЗАКОНЧИЛИСЬ",
+home_until:"до начала урока",home_until_end:"до конца урока",home_start:"Первый урок",home_end:"Конец уроков",
 home_last_bell:"Последний звонок прозвенел в",home_total_lessons:"Всего уроков",
 home_100_today:"на сегодня всё",
 home_no_lessons:"Сегодня уроков нет",home_no_hw:"На сегодня Д/З нет",home_starts_in:"Начало через",
@@ -580,8 +573,8 @@ edit_title:"Edit schedule",edit_day:"Day",edit_add:"Add lesson",edit_reset:"Rese
 edit_added:"Lesson added",edit_removed:"Lesson removed",edit_reset_done:"Day reset to default",
 edit_pick_subj:"Pick a subject",edit_or_custom:"Or type your own",
 home_today_lessons:"Today's lessons",home_today_hw:"Homework",home_all_days:"All days →",
-home_soon:"SOON",home_now:"LESSON IN PROGRESS",home_break:"BREAK",home_free:"FREE",home_done:"LESSONS FINISHED",
-home_until:"until start",home_until_end:"until end",home_until_break_end:"until break ends",home_start:"First lesson",home_end:"Last bell",
+home_soon:"SOON",home_now:"LESSON IN PROGRESS",home_free:"FREE",home_done:"LESSONS FINISHED",
+home_until:"until start",home_until_end:"until end",home_start:"First lesson",home_end:"Last bell",
 home_last_bell:"Last bell rang at",home_total_lessons:"Total lessons",
 home_100_today:"done for today",
 home_no_lessons:"No lessons today",home_no_hw:"No homework for today",home_starts_in:"Starts in",
@@ -746,7 +739,6 @@ edit:$("#view-edit"),avg:$("#view-avg"),calc:$("#view-calc"),chat:$("#view-chat"
 };
 let activeView="home";
 let renderedDateKey=null;
-let lastDayKey=todayDateKey();
 function setView(v){
 activeView=v;
 Object.entries(viewEls).forEach(([k,el])=>{
@@ -842,12 +834,10 @@ renderSchedule(false);
 applyI18n();
 });
 }
-/* ===== HERO DATA: soon / now / break / done / free ===== */
+/* ===== HERO DATA (soon / now / done / free) ===== */
 function heroData(){
 const dk=dateToDayKey(todayDateKey());
-const all=buildDay(dk);
-const lessons=all.filter(x=>!x.break);
-const breaks=all.filter(x=>x.break);
+const lessons=buildDay(dk).filter(x=>!x.break);
 if(!lessons.length){
 return { type:"free", subject:T("home_no_lessons"), start:null, end:null, prog:100, leftSec:0, total:0 };
 }
@@ -864,19 +854,6 @@ return {
 type:"now", subject:nowLesson.subject, lesson:nowLesson,
 start:first.start, end:last.end,
 prog:pct, leftSec:remain, total:lessons.length
-};
-}
-// перемена
-const nowBreak=breaks.find(b=>ns>=hhmmToMin(b.start)*60 && ns<hhmmToMin(b.end)*60);
-if(nowBreak){
-const s=hhmmToMin(nowBreak.start)*60, e=hhmmToMin(nowBreak.end)*60;
-const pct=Math.max(0,Math.min(100,((ns-s)/(e-s))*100));
-const remain=e-ns;
-const nextLesson=lessons.find(l=>ns < hhmmToMin(l.start)*60);
-return {
-type:"break", subject:nextLesson?nextLesson.subject:T("home_break"), lesson:nextLesson,
-start:first.start, end:last.end,
-prog:pct, leftSec:remain, total:lessons.length, breakEnd:nowBreak.end
 };
 }
 // ещё не начались
@@ -916,18 +893,13 @@ const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
 return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
 }
 function heroHtml(h){
-const heroCls = h.type==="now" ? "now" : (h.type==="soon" ? "soon" : (h.type==="break" ? "break" : (h.type==="done" ? "done" : "free")));
+const heroCls = h.type==="now" ? "now" : (h.type==="soon" ? "soon" : (h.type==="done" ? "done" : "free"));
 let kicker, meta, ringT, ringL;
 if(h.type==="now"){
 kicker = `${T("home_now")}${h.lesson?" · №"+h.lesson.n:""}`;
 meta = `${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
 ringT = heroRingTime(h.leftSec);
 ringL = T("home_until_end");
-} else if(h.type==="break"){
-kicker = `${T("home_break")}${h.lesson?" · до №"+h.lesson.n:""}`;
-meta = `${T("home_until_break_end")} ${fmtDuration(h.leftSec)}`;
-ringT = heroRingTime(h.leftSec);
-ringL = T("home_until_break_end");
 } else if(h.type==="soon"){
 kicker = `${T("home_soon")}${h.lesson?" · №"+h.lesson.n:""}`;
 meta = `${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
@@ -951,11 +923,7 @@ return `<div class="hero ${heroCls}" id="heroCard" data-type="${h.type}">
 <div class="hero-subj">${esc(h.subject)}</div>
 <div class="hero-meta">${esc(meta)}</div>
 </div>
-<div class="hero-ring" id="heroRing">
-<svg viewBox="0 0 84 84">
-<circle class="ring-bg" cx="42" cy="42" r="38"/>
-<circle class="ring-fg" id="ringFg" cx="42" cy="42" r="38" style="stroke-dashoffset:${238.76*(1-h.prog/100)}"/>
-</svg>
+<div class="hero-ring" id="heroRing" style="--p:${h.prog}">
 <div class="ring-in">
 <div class="ring-t" id="ringT">${esc(ringT)}</div>
 <div class="ring-l">${esc(ringL)}</div>
@@ -987,16 +955,13 @@ const past=ns>=l.endMin;
 const gs=subjectGrades(l.subject);
 const last=gs.length?gs[gs.length-1]:null;
 const krList=state.krs.filter(k=>k.date===todayK && k.subject===l.subject);
-const absList=state.absences.filter(a=>a.date===todayK && a.subject.toLowerCase()===l.subject.toLowerCase());
 const krGrade=krList.find(k=>k.grade)?.grade;
-const krHas=krList.length>0;
-const hasAbs=absList.length>0;
 const shown=krGrade?krGrade:last;
 const cls=krGrade?"kr":(shown?"has":"");
 html+=`<div class="today-row ${now?'now':''} ${past?'past':''}" style="animation-delay:${i*30}ms">
 <div class="today-num">${l.n}</div>
 <div style="flex:1;min-width:0">
-<div class="today-subj">${esc(l.subject)}${krHas?`<span class="kr-tag">${T("kr_tag")}</span>`:""}${hasAbs?`<span class="n-tag">${T("absence_tag")}</span>`:""}</div>
+<div class="today-subj">${esc(l.subject)}</div>
 <div class="today-meta">${l.start} – ${l.end}</div>
 </div>
 <button class="today-grade ${cls}" data-grade="${esc(l.subject)}" data-date="${todayK}">
@@ -1006,19 +971,17 @@ ${shown!==null&&shown!==undefined?esc(gradeLabel(shown)):T("grade_mark_short")}
 });
 }
 html+=`</div>`;
-const tomorrowK=addDaysKey(todayK,1);
-const hwToShow=state.hw.filter(x=>x.date===todayK || x.date===tomorrowK);
-const doneCount=hwToShow.filter(x=>x.done).length;
+const hwToday=state.hw.filter(x=>x.date===todayK);
+const doneCount=hwToday.filter(x=>x.done).length;
 html+=`<div class="card ${animate?'enter':''}">
-<h2>${T("home_today_hw")}<span class="r counter-pill">${doneCount} / ${hwToShow.length}</span></h2>`;
-if(!hwToShow.length) html+=`<div class="empty">${T("home_no_hw")}</div>`;
+<h2>${T("home_today_hw")}<span class="r counter-pill">${doneCount} / ${hwToday.length}</span></h2>`;
+if(!hwToday.length) html+=`<div class="empty">${T("home_no_hw")}</div>`;
 else{
-hwToShow.forEach(x=>{
-const isTomorrow=x.date===tomorrowK;
+hwToday.forEach(x=>{
 html+=`<div class="hw-today-item ${x.done?'done':''}">
 <button class="chk ${x.done?'on':''}" data-toggle="${x.id}">${SVG_CHECK}</button>
 <div style="flex:1;min-width:0">
-<div class="hw-today-subj">${esc(x.subject)}${isTomorrow?' <span style="font-size:10px;color:var(--muted);font-weight:500">· завтра</span>':''}</div>
+<div class="hw-today-subj">${esc(x.subject)}</div>
 <div class="hw-today-text">${esc(x.text)}</div>
 </div>
 </div>`;
@@ -1036,29 +999,69 @@ console.error(err);
 viewEls.home.innerHTML=`<div class="card"><div class="empty" style="color:var(--bad)">Ошибка: ${esc(err.message)}</div></div>`;
 }
 }
-/* ===== LIVE-обновление: только кольцо/текст, БЕЗ пересоздания DOM (анимация не дёргается) ===== */
+/* ===== LIVE-обновление: БЕЗ пересоздания DOM — только тексты и классы ===== */
 function updateHomeLive(){
 if(activeView!=="home") return;
 const card=$("#heroCard"); if(!card) return;
 const h=heroData();
-const fg=$("#ringFg"), t=$("#ringT");
-if(fg) fg.style.strokeDashoffset=238.76*(1-h.prog/100);
-// если сменилось состояние — перерисуем один раз
+const ring=$("#heroRing"), t=$("#ringT");
+if(ring) ring.style.setProperty("--p", h.prog);
+
+// если сменилось состояние — обновляем поля инлайн, НЕ пересоздавая DOM (нет багов анимации)
 if(card.dataset.type !== h.type){
-renderHome(false);
-return;
+  card.dataset.type = h.type;
+  card.classList.remove("now","soon","free","done");
+  const heroCls = h.type==="now"?"now":(h.type==="soon"?"soon":(h.type==="done"?"done":"free"));
+  card.classList.add(heroCls);
+
+  const kicker=card.querySelector(".hero-kicker");
+  const subj=card.querySelector(".hero-subj");
+  const meta=card.querySelector(".hero-meta");
+  const ringL=card.querySelector(".ring-l");
+  const cols=card.querySelectorAll(".hero-bottom .col");
+  const colStart=cols[0]?.querySelector(".val");
+  const colEnd=cols[1]?.querySelector(".val");
+
+  if(h.type==="now"){
+    if(kicker) kicker.textContent=`${T("home_now")}${h.lesson?" · №"+h.lesson.n:""}`;
+    if(subj) subj.textContent=h.subject;
+    if(meta) meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
+    if(t) t.textContent=heroRingTime(h.leftSec);
+    if(ringL) ringL.textContent=T("home_until_end");
+  } else if(h.type==="soon"){
+    if(kicker) kicker.textContent=`${T("home_soon")}${h.lesson?" · №"+h.lesson.n:""}`;
+    if(subj) subj.textContent=h.subject;
+    if(meta) meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
+    if(t) t.textContent=heroRingTime(h.leftSec);
+    if(ringL) ringL.textContent=T("home_until");
+  } else if(h.type==="done"){
+    if(kicker) kicker.textContent=`${T("home_total_lessons")}: ${h.total}`;
+    if(subj) subj.textContent=T("home_done");
+    if(meta) meta.textContent=`${T("home_last_bell")} ${h.lastBell}`;
+    if(t) t.textContent="100%";
+    if(ringL) ringL.textContent=T("home_100_today");
+  } else {
+    if(kicker) kicker.textContent=T("home_free");
+    if(subj) subj.textContent=T("home_no_lessons");
+    if(meta) meta.textContent="";
+    if(t) t.textContent="—";
+    if(ringL) ringL.textContent=T("home_100_today");
+  }
+  if(colStart) colStart.textContent=h.start||"—";
+  if(colEnd) colEnd.textContent=h.end||"—";
+  return;
 }
-// внутри одного состояния — только текстовые поля
+
+// в рамках одного состояния — только время в кольце и meta
 if(t){
-if(h.type==="now" || h.type==="soon" || h.type==="break") t.textContent=heroRingTime(h.leftSec);
-else if(h.type==="done") t.textContent="100%";
-else t.textContent="—";
+  if(h.type==="now" || h.type==="soon") t.textContent=heroRingTime(h.leftSec);
+  else if(h.type==="done") t.textContent="100%";
+  else t.textContent="—";
 }
 const meta=card.querySelector(".hero-meta");
 if(meta){
-if(h.type==="now") meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
-else if(h.type==="soon") meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
-else if(h.type==="break") meta.textContent=`${T("home_until_break_end")} ${fmtDuration(h.leftSec)}`;
+  if(h.type==="now") meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
+  else if(h.type==="soon") meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
 }
 }
 function subjectAvg(subject){ const gs=subjectGrades(subject); return gs.length?gs.reduce((a,g)=>a+gradeValue(g),0)/gs.length:null }
@@ -1072,7 +1075,6 @@ const s=dateKey(start), e=dateKey(end);
 const inWeek=state.hw.filter(h=>h.date>=s && h.date<=e);
 return { total:inWeek.length, done:inWeek.filter(h=>h.done).length };
 }
-/* голос */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function isVoiceSupported(){ return !!SR; }
 function startVoiceInput(targetInput, onDone){
@@ -1272,15 +1274,6 @@ viewEls.schedule.innerHTML=`<div class="card"><div class="empty" style="color:va
 }
 }
 function updateNowState(){
-const tk=todayDateKey();
-// сброс при смене дня (0:00)
-if(lastDayKey!==tk){
-lastDayKey=tk;
-if(activeView==="home") renderHome(false);
-if(activeView==="schedule") renderSchedule(false);
-applyI18n();
-return;
-}
 if(activeView==="home"){ updateHomeLive(); return; }
 if(activeView!=="schedule"||renderedDateKey!==selectedDate) return;
 const dayKey=dateToDayKey(selectedDate);
@@ -1313,7 +1306,6 @@ save("absences"); toast(T("absence_added"));
 if(activeView==="schedule") renderSchedule(false);
 if(activeView==="home") renderHome(false);
 }
-/* ЧАТ */
 function renderChat(){
 const box=$("#msgs");
 if(!state.history.length){box.innerHTML=`<div class="msg sys">${esc(T("chat_intro"))}</div>`;return}
@@ -1359,7 +1351,6 @@ send();
 };
 }
 }
-/* КР */
 function renderKR(animate){
 const el=viewEls.kr;
 let html=`<div class="card ${animate?'enter':''}"><h2>${T("kr_title")}<span class="r">${state.krs.length}</span></h2>`;
@@ -1987,8 +1978,6 @@ const h=heroData();
 let nowBlock="";
 if(h.type==="now"){
 nowBlock=`Сейчас идёт урок №${h.lesson?.n} «${h.subject}», до конца ${fmtDuration(h.leftSec)}. Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
-} else if(h.type==="break"){
-nowBlock=`Сейчас перемена, до конца ${fmtDuration(h.leftSec)}, следующий урок №${h.lesson?.n} «${h.subject}». Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
 } else if(h.type==="soon"){
 nowBlock=`До начала урока №${h.lesson?.n} «${h.subject}» осталось ${fmtDuration(h.leftSec)}. Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
 } else if(h.type==="done"){
