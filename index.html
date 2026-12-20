@@ -250,12 +250,13 @@ background:var(--accent);box-shadow:0 0 8px rgba(255,79,216,.6);animation:caretB
 .msg.sys{align-self:center;font-size:11.5px;color:var(--muted);text-align:center;max-width:95%;padding:5px 0}
 .msg.err{align-self:center;font-size:12px;color:#ffd4d4;background:rgba(255,92,92,.1);border:1px solid rgba(255,92,92,.45);
 border-radius:9px;padding:8px 11px;max-width:95%;text-align:center}
-.typing{display:flex;gap:5px;padding:13px 14px;align-items:center}
+.typing{display:flex;gap:6px;padding:13px 14px;align-items:center}
 .typing i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,79,216,.5);
-animation:think 1.1s infinite ease-in-out}
-.typing i:nth-child(2){animation-delay:.15s}
-.typing i:nth-child(3){animation-delay:.3s}
-@keyframes think{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+animation:think 1.4s infinite cubic-bezier(.45,0,.55,1);will-change:transform,opacity}
+.typing i:nth-child(2){animation-delay:.2s}
+.typing i:nth-child(3){animation-delay:.4s}
+.typing .think-label{font-size:11px;color:var(--muted);margin-left:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes think{0%,55%,100%{transform:scale(.55);opacity:.3}25%{transform:scale(1.5);opacity:1}}
 .quick-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px}
 .quick-chips button{border:1px solid var(--stroke);background:var(--panel2);color:var(--muted);
 border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
@@ -482,7 +483,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-6";
+const BUILD = "ui-7";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -492,6 +493,7 @@ const MODEL_CHAIN = [
 "am/nemotron-3-nano-omni-30b-a3b-reasoning"
 ];
 const API_TIMEOUT = 60000;
+const MODEL_TIMEOUT = 20000;
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
 "Изобразительное искусство","Музыка","Технология","Физическая культура","Основы религиозных культур",
@@ -547,10 +549,12 @@ exported:"Экспортировано",imported:"Импортировано",im
 week_progress:"Выполнено за неделю",
 prompt_title:"Промт ИИ (характер)",prompt_hint:"Напиши, каким должен быть ИИ. Данные дневника всё равно передаются.",
 prompt_reset:"Сбросить промт",prompt_reset_done:"Промт сброшен",prompt_saved:"Промт сохранён",prompt_default:"По умолчанию",
-chat_intro:"Привет! Я ИИ-помощник по дневнику. Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З. Команды: /help",
+chat_intro:"Привет! 👋 Я ИИ-помощник по дневнику 😊 Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З. Команды: /help",
 chat_placeholder:"Спроси про ДЗ или расписание… (/help)",
-err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",err_timeout:"Превышено время ожидания",
-err_provider:"ИИ-провайдер сейчас отклоняет запросы. Я перебрал все бесплатные модели — ни одна не ответила. Подожди минуту и попробуй снова.",
+err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",
+err_timeout:"ИИ задумался слишком долго — я остановил ожидание. Попробуй ещё раз 🙂",
+err_provider:"ИИ-провайдер сейчас отклоняет запросы. Я перебрал все бесплатные модели — ни одна не ответила. Подожди минуту и попробуй снова 🙏",
+thinking:"Думаю…",thinking_switch:"Пробую другую модель…",thinking_slow:"Ещё немного, ищу ответ…",secs_short:"с",
 comment:"Комментарий",plus:"+",minus:"−",neutral:"0",collapse:"Свернуть",expand:"Развернуть",
 sign_hint:"Знак — только похвала или замечание, на средний балл не влияет",
 kr_title:"Контрольные работы",kr_add:"+ добавить КР",kr_empty:"Контрольных пока нет",
@@ -626,10 +630,12 @@ exported:"Exported",imported:"Imported",import_err:"Import error",
 week_progress:"Done this week",
 prompt_title:"AI prompt (persona)",prompt_hint:"Write how the AI should behave. Diary data is still passed.",
 prompt_reset:"Reset prompt",prompt_reset_done:"Prompt reset",prompt_saved:"Prompt saved",prompt_default:"Default",
-chat_intro:"Hi! I'm your diary AI assistant. I can check the schedule, average grade, add or delete homework. Commands: /help",
+chat_intro:"Hi! 👋 I'm your diary AI assistant 😊 I can check the schedule, average grade, add or delete homework. Commands: /help",
 chat_placeholder:"Ask about homework or schedule… (/help)",
-err_req:"Request error: ",err_empty:"Empty response from server",err_timeout:"Request timed out",
-err_provider:"The AI provider is rejecting requests right now. I tried every free model and none answered. Wait a minute and try again.",
+err_req:"Request error: ",err_empty:"Empty response from server",
+err_timeout:"The AI thought for too long — I stopped waiting. Please try again 🙂",
+err_provider:"The AI provider is rejecting requests right now. I tried every free model and none answered. Wait a minute and try again 🙏",
+thinking:"Thinking…",thinking_switch:"Trying another model…",thinking_slow:"Still on it, almost there…",secs_short:"s",
 comment:"Comment",plus:"+",minus:"−",neutral:"0",collapse:"Collapse",expand:"Expand",
 sign_hint:"The sign is praise or a remark only — it does not affect the average",
 kr_title:"Tests",kr_add:"+ add test",kr_empty:"No tests yet",
@@ -695,9 +701,7 @@ get(k,d){try{return JSON.parse(localStorage.getItem("diary."+k))??d}catch{return
 set(k,v){try{localStorage.setItem("diary."+k,JSON.stringify(v))}catch{}}
 };
 function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
-function detectDevice(){
-const saved = LS.get("layout", null);
-if(saved === "desktop" || saved === "mobile" || saved === "auto") return saved;
+function resolveLayout(){
 try{
 const uad = navigator.userAgentData;
 if(uad && uad.mobile) return "mobile";
@@ -708,6 +712,13 @@ if(touch && w < 900) return "mobile";
 if(w >= 900 && !touch) return "desktop";
 if(w >= 1100) return "desktop";
 return touch ? "mobile" : "desktop";
+}
+function detectDevice(){
+const saved = LS.get("layout", null);
+if(saved === "desktop" || saved === "mobile") return saved;
+const auto = resolveLayout();
+LS.set("layout", auto);
+return auto;
 }
 let state={
 hw:LS.get("hw",[]),
@@ -1457,7 +1468,7 @@ el.classList.add("writing");
 const caret=document.createElement("span");caret.className="caret";
 el.textContent="";el.appendChild(caret);
 const total=text.length;
-const dur=Math.min(2400,Math.max(600,total*16));
+const dur=Math.min(8000,Math.max(900,total*18));
 const t0=performance.now();
 let shown=0;
 const step=now=>{
@@ -2044,17 +2055,11 @@ openModal(); paint();
 function defaultPersona(){ return state.lang==="en"?DEFAULT_PERSONA_EN:DEFAULT_PERSONA_RU; }
 function currentPersona(){ return (state.customPrompt && state.customPrompt.trim()) ? state.customPrompt.trim() : defaultPersona(); }
 function openSettings(){
-const lang=state.lang, layout=state.layout;
+const lang=state.lang;
 const custom=state.customPrompt||"";
 sheet.innerHTML=`<h3>${T("settings")}</h3>
 <div class="set-row"><div class="set-label">${T("lang")}</div>
 <div class="seg" id="segLang"><button data-lang="ru" class="${lang==='ru'?'on':''}">RU</button><button data-lang="en" class="${lang==='en'?'on':''}">EN</button></div></div>
-<div class="set-row"><div class="set-label">${T("layout")}</div>
-<div class="seg" id="segLayout">
-<button data-layout="auto" class="${layout==='auto'?'on':''}">${T("layout_auto")}</button>
-<button data-layout="mobile" class="${layout==='mobile'?'on':''}">${T("layout_mobile")}</button>
-<button data-layout="desktop" class="${layout==='desktop'?'on':''}">${T("layout_desktop")}</button>
-</div></div>
 <div class="set-row" style="display:block">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
 <div class="set-label">${T("academic")}</div>
@@ -2093,11 +2098,6 @@ state.lang=b.dataset.lang; save("lang");
 applyAcademicHolidays();
 applyI18n(); renderAll(); toast(T("saved"));
 setTimeout(()=>{ if(modalOpen) openSettings(); }, 60);
-});
-sheet.querySelectorAll("#segLayout button").forEach(b=>b.onclick=()=>{
-state.layout=b.dataset.layout; save("layout");
-sheet.querySelectorAll("#segLayout button").forEach(x=>x.classList.toggle("on",x===b));
-applyLayout(); toast(T("saved"));
 });
 sheet.querySelectorAll("#segAcademic button").forEach(b=>b.onclick=()=>{
 if(state.academicSystem===b.dataset.ac) return;
@@ -2153,7 +2153,8 @@ if(Array.isArray(data.absences)) state.absences=data.absences;
 if(data.scheduleOverride && typeof data.scheduleOverride==="object") state.scheduleOverride=data.scheduleOverride;
 if(Array.isArray(data.history)) state.history=data.history;
 if(typeof data.lang==="string") state.lang=data.lang;
-if(typeof data.layout==="string") state.layout=data.layout;
+if(data.layout==="desktop"||data.layout==="mobile") state.layout=data.layout;
+else state.layout=resolveLayout();
 if(typeof data.navCollapsed==="boolean") state.navCollapsed=data.navCollapsed;
 if(typeof data.hideDone==="boolean") state.hideDone=data.hideDone;
 if(typeof data.selectedDate==="string"){ state.selectedDate=data.selectedDate; selectedDate=data.selectedDate; calendarWeekStart=mondayOf(keyToDate(selectedDate)); }
@@ -2245,6 +2246,7 @@ Rules:
 - You know how many minutes until the next lesson / until the current lesson ends / when lessons ended. Use it if the user asks "сколько до урока/до конца/во сколько закончились уроки".
 - If the user already answered clarifying questions (e.g. said the day and text), apply the action immediately without asking again.
 - Never show technical errors or raw HTTP codes to the user.
+- Use friendly emojis in your replies (1–3 per message, e.g. 😊 📚 ✨ ✅ 🎯). Keep them warm, never spam.
 - If no actions — do not add JSON. Keep answers short and kind.`;
 }
 function extractActions(text){
@@ -2305,8 +2307,8 @@ return actions.length?actions:[];
 }catch{ return []; }
 }
 function buildConfirmationText(applied){
-if(!applied.length) return "Готово!";
-return "Готово:\n" + applied.map(x=>"• "+x).join("\n");
+if(!applied.length) return "Готово! ✅";
+return "Готово! ✅\n" + applied.map(x=>"• "+x).join("\n");
 }
 function applyActions(actions){
 const applied=[];
@@ -2315,7 +2317,7 @@ if(a.type==="add_hw"&&a.subject&&a.text){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
 addHW(d,a.subject,a.text);
 const dObj=keyToDate(d);
-applied.push(`добавил Д/З по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]} — «${a.text}»`);
+applied.push(`📝 добавил Д/З по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]} — «${a.text}»`);
 }
 if(a.type==="remove_hw"){
 const before=state.hw.length;
@@ -2326,7 +2328,7 @@ const m=(a.subject&&a.date)?(bS&&bD):(bS||bD);
 return !m;
 });
 save("hw");
-if(state.hw.length!==before) applied.push(`удалил Д/З ${a.subject||a.date||""}`.trim());
+if(state.hw.length!==before) applied.push(`🗑 удалил Д/З ${a.subject||a.date||""}`.trim());
 }
 if(a.type==="clear_hw_day"&&a.date){
 const before=state.hw.length;
@@ -2334,7 +2336,7 @@ state.hw=state.hw.filter(h=>h.date!==a.date);
 save("hw");
 if(state.hw.length!==before){
 const dObj=keyToDate(a.date);
-applied.push(`очистил Д/З на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
+applied.push(`🧹 очистил Д/З на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
 }
 }
 if(a.type==="add_grade"&&a.subject){
@@ -2351,7 +2353,7 @@ save("krs");
 }
 }
 save("grades");
-applied.push(`поставил оценку ${gradeLabel(grade)} по «${a.subject}»`+(grade.note?` (${grade.note})`:""));
+applied.push(`💯 поставил оценку ${gradeLabel(grade)} по «${a.subject}»`+(grade.note?` (${grade.note})`:""));
 }
 if(a.type==="add_kr"&&a.subject){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
@@ -2368,28 +2370,28 @@ save("grades");
 }
 save("krs");
 const dObj=keyToDate(d);
-applied.push(`создал КР по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
+applied.push(`🧪 создал КР по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
 }
 if(a.type==="add_absence"&&a.subject){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
 state.absences.push({id:uid(),date:d,subject:a.subject});
 save("absences");
 const dObj=keyToDate(d);
-applied.push(`поставил Н по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
+applied.push(`🚫 поставил Н по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
 }
 if(a.type==="remove_absence"&&a.subject){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
 const before=state.absences.length;
 state.absences=state.absences.filter(x=>!(x.date===d && x.subject.toLowerCase()===String(a.subject).toLowerCase()));
 save("absences");
-if(state.absences.length!==before) applied.push(`убрал Н по «${a.subject}»`);
+if(state.absences.length!==before) applied.push(`✅ убрал Н по «${a.subject}»`);
 }
 if(a.type==="add_holiday"&&a.from&&a.to){
 if(a.to<a.from){toast(T("hol_bad_range"));return}
 if(daysBetweenInclusive(a.from,a.to)<7){toast(T("hol_too_short"));return}
 state.holidays.push({id:uid(),from:a.from,to:a.to,name:a.name||T("hol_title_def")});
 save("holidays");
-applied.push(`добавил каникулы ${a.from}–${a.to}`);
+applied.push(`🏖 добавил каникулы ${a.from}–${a.to}`);
 }
 if(a.type==="remove_holiday"){
 const before=state.holidays.length;
@@ -2399,7 +2401,7 @@ const byName=a.name?String(h.name||"").toLowerCase().includes(String(a.name).toL
 return !(byFrom||byName);
 });
 save("holidays");
-if(state.holidays.length!==before) applied.push(`убрал каникулы ${a.from||a.name||""}`);
+if(state.holidays.length!==before) applied.push(`🗑 убрал каникулы ${a.from||a.name||""}`);
 }
 });
 if(applied.length){
@@ -2422,13 +2424,32 @@ return arr;
 async function askAI(userText){
 const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
-const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
+const typing=document.createElement("div");typing.className="msg ai typing";
+typing.innerHTML='<i></i><i></i><i></i><span class="think-label"></span>';
+box.appendChild(typing);scrollChat();
+const thinkStart=Date.now();
+let thinkStatus="";
+const thinkLabel=typing.querySelector(".think-label");
+const updateThinkLabel=()=>{
+const secs=Math.floor((Date.now()-thinkStart)/1000);
+const base=thinkStatus||(secs>=15?T("thinking_slow"):T("thinking"));
+thinkLabel.textContent=secs>=5?`${base} ${secs}${T("secs_short")}`:base;
+};
+const setThinkStatus=(s)=>{thinkStatus=s;updateThinkLabel()};
+updateThinkLabel();
+const thinkTimer=setInterval(updateThinkLabel,1000);
+const stopThinking=()=>{clearInterval(thinkTimer);typing.remove()};
 const sys=buildSystemPrompt();
 const hist=state.history.slice(-8).map(m=>({role:m.role,content:m.content}));
 const fullMsgs=[{role:"system",content:sys},...hist];
-const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);
+const deadline=Date.now()+API_TIMEOUT;
 let aiEl=null;
 const call=async(model,messages)=>{
+const remain=deadline-Date.now();
+if(remain<=1500){const e=new Error("time budget exhausted");e.budget=true;throw e;}
+const controller=new AbortController();
+const timer=setTimeout(()=>controller.abort(),Math.min(MODEL_TIMEOUT,remain));
+try{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
@@ -2466,42 +2487,46 @@ text=String(m.content||"");think=String(m.reasoning_content||"");
 aiEl.textContent=text||think;scrollChat();
 }
 return {text,think};
+}finally{clearTimeout(timer);}
 };
 const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
 try{
 aiEl=document.createElement("div");aiEl.className="msg ai";aiEl.style.display="none";box.appendChild(aiEl);
-let out=null,lastErr=null;
+let out=null,lastErr=null,attempt=0;
 for(const model of modelOrder()){
+if(Date.now()>=deadline)break;
+attempt++;
+if(attempt>1)setThinkStatus(T("thinking_switch"));
 try{
 const o=await call(model,fullMsgs);
 if(usable(o)){out=o;LS.set("goodModel",model);break;}
 aiEl.textContent="";
 }catch(e){
-if(e.name==="AbortError")throw e;
 lastErr=e;aiEl.textContent="";
+if(e.name==="AbortError"||e.budget)continue;
 if(!(e.status===400||e.status===404||e.status===413||e.status===422||e.status===429||(e.status&&e.status>=500)))throw e;
 }
 }
-if(!out){
-const minimal=[{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}];
+if(!out&&Date.now()<deadline){
+const minimal=[{role:"user",content:sys+"\n---\nВопрос ученика: "+userText}];
 for(const model of modelOrder()){
+if(Date.now()>=deadline)break;
 try{
 const o=await call(model,minimal);
 if(usable(o)){out=o;LS.set("goodModel",model);break;}
 aiEl.textContent="";
 }catch(e){
-if(e.name==="AbortError")throw e;
 lastErr=e;aiEl.textContent="";
 }
 }
 }
-clearTimeout(timer);
+stopThinking();
 if(!out){
 aiEl.remove();
 if(lastErr)console.error("AI provider error:",lastErr);
-const e=new Error(T("err_provider"));e.friendly=true;throw e;
+const timedOut=lastErr&&(lastErr.name==="AbortError"||lastErr.budget);
+const e=new Error(timedOut?T("err_timeout"):T("err_provider"));e.friendly=true;throw e;
 }
-typing.remove();
 aiEl.style.display="";
 const raw=(String(out.text).trim()?out.text:out.think).trim();
 const{clean,actions}=extractActions(raw);
@@ -2516,9 +2541,9 @@ finalText=raw;
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
 typeInto(aiEl,finalText);
 }catch(e){
-clearTimeout(timer);typing.remove();if(aiEl)aiEl.remove();state.history.pop();save("history");
+stopThinking();if(aiEl)aiEl.remove();state.history.pop();save("history");
 let msg;
-if(e.name==="AbortError")msg=T("err_timeout");
+if(e.name==="AbortError"||e.budget)msg=T("err_timeout");
 else if(e.friendly)msg=e.message;
 else{console.error("AI error:",e);msg=T("err_provider");}
 showError(msg);
