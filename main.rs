@@ -1,7 +1,7 @@
 use axum::{
     body::Body,
     extract::State,
-    http::{header, StatusCode, Uri},
+    http::{header, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
     Router,
@@ -44,15 +44,15 @@ async fn main() {
         .unwrap_or(8080);
 
     let state = Arc::new(AppState {
+        // Увеличил таймаут до 120с для стабильного стриминга тяжелых ответов
         client: Client::builder()
-            .timeout(std::time::Duration::from_secs(90))
+            .timeout(std::time::Duration::from_secs(120))
             .build()
             .expect("failed to build HTTP client"),
         api_url,
         api_key,
     });
 
-    // Статика из папки dist/. Если файл не найден — отдаём index.html (SPA fallback).
     let serve_dir = ServeDir::new("dist").not_found_service(
         ServeDir::new("dist").call_fallback(&axum::routing::get(fallback_to_index)),
     );
@@ -74,7 +74,6 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-/// SPA fallback: если файл не найден в dist/, отдаём index.html
 async fn fallback_to_index() -> impl IntoResponse {
     match tokio::fs::read("dist/index.html").await {
         Ok(data) => Response::builder()
@@ -93,21 +92,35 @@ async fn health() -> impl IntoResponse {
     (StatusCode::OK, "ok")
 }
 
-/// Проксирование запроса к LLM. Поддерживает SSE-стриминг.
 async fn chat_proxy(
     State(state): State<Arc<AppState>>,
     body: Bytes,
 ) -> Response {
-    // Валидируем JSON
-    if serde_json::from_slice::<serde_json::Value>(&body).is_err() {
-        return (StatusCode::BAD_REQUEST, "invalid json").into_response();
+    // 1. Валидация JSON
+    let payload: serde_json::Value = match serde_json::from_slice(&body) {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::error!("Invalid JSON received: {}", e);
+            return (StatusCode::BAD_REQUEST, "invalid json").into_response();
+        }
+    };
+
+    // Логируем структуру запроса для отладки (без вывода всего текста сообщений)
+    if let Some(obj) = payload.as_object() {
+        tracing::info!(
+            "Incoming request keys: {:?}, model: {:?}",
+            obj.keys().collect::<Vec<_>>(),
+            obj.get("model")
+        );
     }
 
+    // 2. Отправка запроса на upstream
     let upstream = state
         .client
         .post(&state.api_url)
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::AUTHORIZATION, format!("Bearer {}", state.api_key))
+        .header(header::USER_AGENT, "Diary-Proxy/1.0") // Критично: некоторые API блокируют запросы без User-Agent
         .body(body)
         .send()
         .await;
@@ -115,12 +128,30 @@ async fn chat_proxy(
     let upstream = match upstream {
         Ok(r) => r,
         Err(e) => {
-            tracing::error!("upstream error: {e}");
-            return (StatusCode::BAD_GATEWAY, "upstream error").into_response();
+            tracing::error!("Upstream connection error: {e}");
+            return (StatusCode::BAD_GATEWAY, "upstream connection error").into_response();
         }
     };
 
     let status = upstream.status();
+
+    // 3. Обработка ошибок от upstream (400, 401, 429, 500 и т.д.)
+    // Если статус ошибочный, читаем тело ответа, логируем его и возвращаем клиенту,
+    // чтобы фронтенд мог показать точную причину, а не просто "400".
+    if status.is_client_error() || status.is_server_error() {
+        let err_bytes = upstream.bytes().await.unwrap_or_else(|_| Bytes::from("Upstream error"));
+        let err_text = String::from_utf8_lossy(&err_bytes);
+        
+        tracing::error!("Upstream API returned {}: {}", status, err_text);
+        
+        return Response::builder()
+            .status(status)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(err_bytes))
+            .unwrap();
+    }
+
+    // 4. Успешный ответ: стримим байты как есть (SSE)
     let content_type = upstream
         .headers()
         .get(header::CONTENT_TYPE)
@@ -128,7 +159,6 @@ async fn chat_proxy(
         .unwrap_or("text/event-stream")
         .to_string();
 
-    // Стримим байты как есть — SSE работает через это
     let stream = upstream.bytes_stream().map(|r| {
         r.map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))
     });
