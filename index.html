@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +22,7 @@
 --ease2:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;height:100dvh}
+html,body{height:100%;height:100dvh;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
 margin:0;background:var(--bg);color:var(--txt);
 font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;overflow:hidden;
@@ -243,13 +243,19 @@ animation:msgIn .28s var(--ease2) both}
 @keyframes msgIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 .msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
 .msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--stroke);border-bottom-left-radius:4px}
+.msg.ai.writing{border-color:rgba(255,79,216,.45);box-shadow:0 0 0 1px rgba(255,79,216,.14),0 0 18px rgba(255,79,216,.14)}
+.msg.ai .caret{display:inline-block;width:7px;height:13px;margin-left:2px;vertical-align:-2px;border-radius:2px;
+background:var(--accent);box-shadow:0 0 8px rgba(255,79,216,.6);animation:caretBlink .8s steps(1) infinite}
+@keyframes caretBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
 .msg.sys{align-self:center;font-size:11.5px;color:var(--muted);text-align:center;max-width:95%;padding:5px 0}
 .msg.err{align-self:center;font-size:12px;color:#ffd4d4;background:rgba(255,92,92,.1);border:1px solid rgba(255,92,92,.45);
 border-radius:9px;padding:8px 11px;max-width:95%;text-align:center}
-.typing{display:flex;gap:4px;padding:12px 13px}
-.typing i{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-@keyframes b{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.typing{display:flex;gap:5px;padding:13px 14px;align-items:center}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,79,216,.5);
+animation:think 1.1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+@keyframes think{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
 .quick-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px}
 .quick-chips button{border:1px solid var(--stroke);background:var(--panel2);color:var(--muted);
 border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
@@ -414,6 +420,10 @@ body.desktop .modal{align-items:center}
 body.desktop .sheet{border-radius:14px;border-bottom:1px solid var(--stroke2);max-width:480px;padding:17px}
 body.desktop #view-chat{display:flex}
 body.desktop .chat-wrap{height:calc(100vh - 104px)}
+@media (prefers-reduced-motion: reduce){
+.typing i{animation-duration:1.6s}
+.msg.ai .caret{animation:none;opacity:1}
+}
 </style>
 </head>
 <body>
@@ -472,7 +482,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "chain-5";
+const BUILD = "ui-6";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -1440,6 +1450,25 @@ return `<div class="msg ${cls}">${esc(m.content)}</div>`;
 scrollChat();
 }
 function scrollChat(){requestAnimationFrame(()=>{const b=$("#msgs");if(b)b.scrollTop=b.scrollHeight})}
+function typeInto(el,text){
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduce){el.textContent=text;scrollChat();return;}
+el.classList.add("writing");
+const caret=document.createElement("span");caret.className="caret";
+el.textContent="";el.appendChild(caret);
+const total=text.length;
+const dur=Math.min(2400,Math.max(600,total*16));
+const t0=performance.now();
+let shown=0;
+const step=now=>{
+const p=Math.min(1,(now-t0)/dur);
+const n=Math.max(shown,Math.floor(p*total));
+if(n!==shown){shown=n;el.textContent=text.slice(0,shown);el.appendChild(caret);scrollChat();}
+if(p<1)requestAnimationFrame(step);
+else{el.textContent=text;el.classList.remove("writing");scrollChat();}
+};
+requestAnimationFrame(step);
+}
 function handleSlashCommand(text){
 const cmd=text.trim().toLowerCase();
 if(!cmd.startsWith("/")) return false;
@@ -2440,8 +2469,7 @@ return {text,think};
 };
 const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
 try{
-typing.remove();
-aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
+aiEl=document.createElement("div");aiEl.className="msg ai";aiEl.style.display="none";box.appendChild(aiEl);
 let out=null,lastErr=null;
 for(const model of modelOrder()){
 try{
@@ -2473,6 +2501,8 @@ aiEl.remove();
 if(lastErr)console.error("AI provider error:",lastErr);
 const e=new Error(T("err_provider"));e.friendly=true;throw e;
 }
+typing.remove();
+aiEl.style.display="";
 const raw=(String(out.text).trim()?out.text:out.think).trim();
 const{clean,actions}=extractActions(raw);
 let finalText=clean;
@@ -2480,13 +2510,11 @@ if(actions.length){
 const applied=applyActions(actions);
 const confirm=buildConfirmationText(applied);
 finalText=clean?(clean+"\n"+confirm):confirm;
-aiEl.textContent=finalText;
 }else{
-aiEl.textContent=raw;
 finalText=raw;
 }
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
-scrollChat();
+typeInto(aiEl,finalText);
 }catch(e){
 clearTimeout(timer);typing.remove();if(aiEl)aiEl.remove();state.history.pop();save("history");
 let msg;
@@ -2554,6 +2582,17 @@ if (activeView === 'chat') scrollChat();
 });
 }
 window.addEventListener("resize",applyLayout);
+(function lockZoom(){
+const stop=e=>e.preventDefault();
+document.addEventListener("gesturestart",stop,{passive:false});
+document.addEventListener("gesturechange",stop,{passive:false});
+document.addEventListener("gestureend",stop,{passive:false});
+document.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+window.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();},{passive:false});
+window.addEventListener("keydown",e=>{
+if((e.ctrlKey||e.metaKey)&&["+","-","=","_","0"].includes(e.key))e.preventDefault();
+});
+})();
 if("serviceWorker" in navigator){
 navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 }
