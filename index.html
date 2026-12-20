@@ -22,7 +22,10 @@
 --ease2:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{
+  height:100%;
+  height:100dvh; /* Фикс для мобильных браузеров (адресная строка/клавиатура) */
+}
 body{
 margin:0;background:var(--bg);color:var(--txt);
 font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;overflow:hidden;
@@ -31,10 +34,14 @@ radial-gradient(900px 500px at 10% -10%, rgba(162,75,255,.16), transparent 60%),
 radial-gradient(800px 500px at 110% 0%, rgba(255,79,216,.10), transparent 60%);
 background-attachment:fixed;
 }
+/* Оптимизация тач-интерфейса: убирает задержку и случайный зум на мобильных */
+button, a, .chk, .cal-day, .gitem, .ed-btn, .hw-add-btn, .del {
+  touch-action: manipulation;
+}
 button{font:inherit;color:var(--txt);transition:transform .18s var(--ease), background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease)}
 button:active{transform:scale(.96)}
 input,select,textarea{font:inherit;color:var(--txt)}
-.app{height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto;position:relative}
+.app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:620px;margin:0 auto;position:relative}
 header{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;display:flex;align-items:center;gap:10px;
 flex:0 0 auto;border-bottom:1px solid var(--stroke);background:rgba(10,10,11,.6);backdrop-filter:blur(14px)}
 .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
@@ -246,7 +253,9 @@ border-radius:9px;padding:8px 11px;max-width:95%;text-align:center}
 .quick-chips button{border:1px solid var(--stroke);background:var(--panel2);color:var(--muted);
 border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
 .quick-chips button:hover{color:#fff;border-color:var(--stroke2)}
-.composer{display:flex;gap:6px;align-items:flex-end;padding-top:8px;border-top:1px solid var(--stroke)}
+.composer{display:flex;gap:6px;align-items:flex-end;padding-top:8px;
+padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); /* Фикс перекрытия клавиатурой на iOS/Android */
+border-top:1px solid var(--stroke)}
 .composer textarea{flex:1;resize:none;max-height:100px;min-height:44px;border-radius:10px;background:var(--panel2);
 border:1px solid var(--stroke);padding:10px 12px;outline:none;font-size:13px;transition:.2s var(--ease)}
 .composer textarea:focus{border-color:var(--stroke2);background:var(--panel3)}
@@ -1914,12 +1923,19 @@ const dayLines=ALL_DAYS.map(d=>{
 const l=(sched[d]||[]).map((s,i)=>`${i+1}. ${s}`).join("; ")||"—";
 return `${DN[d]}: ${l}`;
 }).join("\n");
-const hwLines=state.hw.length?state.hw.map(h=>`- [${h.date}] ${h.subject}: ${h.text} (${h.done?"done":"not done"})`).join("\n"):"—";
-const allMarks=Object.entries(state.grades).map(([s,m])=>{
-const arr=m.map(normGrade);
-const avg=arr.length?(arr.reduce((a,g)=>a+gradeValue(g),0)/arr.length).toFixed(2):"—";
-return `- ${s}: [${arr.map(g=>gradeLabel(g)+(g.kr?" КР":"")+(g.note?` (${g.note})`:"")).join(", ")}] avg ${avg}`;
-}).join("\n")||"—";
+
+// === ФИКС ОШИБКИ 400: Ограничиваем объем данных, чтобы не превысить лимит токенов прокси/модели ===
+const sixtyDaysAgo = addDaysKey(todayDateKey(), -60);
+const recentHw = state.hw.filter(h => h.date >= sixtyDaysAgo);
+const hwLines = recentHw.length ? recentHw.map(h => `- [${h.date}] ${h.subject}: ${h.text} (${h.done ? "done" : "not done"})`).join("\n") : "—";
+
+const allMarks = Object.entries(state.grades).map(([s, m]) => {
+    const arr = m.map(normGrade).slice(-15); // Берем только последние 15 оценок по предмету
+    const avg = arr.length ? (arr.reduce((a, g) => a + gradeValue(g), 0) / arr.length).toFixed(2) : "—";
+    return `- ${s}: [${arr.map(g => gradeLabel(g) + (g.kr ? " КР" : "") + (g.note ? ` (${g.note})` : "")).join(", ")}] avg ${avg}`;
+}).join("\n") || "—";
+// =================================================================================================
+
 const krLines=state.krs.length?state.krs.map(k=>`- [${k.date}] ${k.subject}: ${k.note||"test"}${k.grade?` — grade ${gradeLabel(k.grade)}`:""}`).join("\n"):"—";
 const holLines=state.holidays.length?state.holidays.map(h=>`- [${h.from}..${h.to}] ${h.name||"holidays"}`).join("\n"):"—";
 const absLines=state.absences.length?state.absences.map(a=>`- [${a.date}] ${a.subject}`).join("\n"):"—";
@@ -1941,9 +1957,9 @@ Overall average grade: ${ov!==null?ov.toFixed(2):"—"}.
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
 SCHEDULE (current, lessons start at ${START_TIME}; Monday has a long 20-min break after the 3rd lesson):
 ${dayLines}
-HOMEWORK (all dates):
+HOMEWORK (last 60 days):
 ${hwLines}
-GRADES (by subject):
+GRADES (by subject, last 15 marks):
 ${allMarks}
 TESTS (КР):
 ${krLines}
@@ -2148,7 +2164,9 @@ async function askAI(userText){
 const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
-const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-12).map(m=>({role:m.role,content:m.content}))];
+// === ФИКС ОШИБКИ 400: Ограничиваем историю чата последними 8 сообщениями для экономии токенов ===
+const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-8).map(m=>({role:m.role,content:m.content}))];
+// =================================================================================================
 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);let full="";
 try{
 const resp=await fetch(API_URL,{
@@ -2242,6 +2260,17 @@ const inp=$("#msgInput"); if(!inp) return;
 inp.value=b.dataset.q||""; autoGrow(); send();
 };
 });
+
+// === ФИКС МОБИЛЬНОЙ КЛАВИАТУРЫ: Скролл чата при изменении размера окна (открытие клавиатуры) ===
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+        if (activeView === 'chat') {
+            scrollChat();
+        }
+    });
+}
+// ==============================================================================================
+
 window.addEventListener("resize",applyLayout);
 if("serviceWorker" in navigator){
 window.addEventListener("load",()=>{
