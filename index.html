@@ -24,7 +24,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
   height:100%;
-  height:100dvh; /* Фикс для мобильных браузеров (адресная строка/клавиатура) */
+  height:100dvh;
 }
 body{
 margin:0;background:var(--bg);color:var(--txt);
@@ -34,7 +34,6 @@ radial-gradient(900px 500px at 10% -10%, rgba(162,75,255,.16), transparent 60%),
 radial-gradient(800px 500px at 110% 0%, rgba(255,79,216,.10), transparent 60%);
 background-attachment:fixed;
 }
-/* Оптимизация тач-интерфейса: убирает задержку и случайный зум на мобильных */
 button, a, .chk, .cal-day, .gitem, .ed-btn, .hw-add-btn, .del {
   touch-action: manipulation;
 }
@@ -84,11 +83,19 @@ transition:background .5s var(--ease), box-shadow .5s var(--ease);
 .hero-kicker{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.8}
 .hero-subj{font-size:21px;font-weight:800;letter-spacing:-.3px;margin-top:3px;line-height:1.15}
 .hero-meta{font-size:12px;font-weight:600;opacity:.85;margin-top:3px}
+
+/* === ИСПРАВЛЕНИЕ: КРУЖОК ТЕПЕРЬ ТОЛЬКО РАМКА (ОБОДОК), ВСЕ РОВНО === */
 .hero-ring{width:84px;height:84px;flex:0 0 auto;border-radius:50%;position:relative;display:grid;place-items:center;
-background:conic-gradient(rgba(255,255,255,.92) calc(var(--p,0)*1%), rgba(255,255,255,.28) 0);
-transition:background .6s linear}
-.hero-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:rgba(255,255,255,.18);backdrop-filter:blur(4px)}
-.hero-ring .ring-in{position:relative;text-align:center;line-height:1.1}
+background:transparent}
+.hero-ring::before{content:"";position:absolute;inset:0;border-radius:50%;
+background:conic-gradient(rgba(255,255,255,.95) calc(var(--p,0)*1%), rgba(255,255,255,.1) 0);
+-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #fff 0);
+mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #fff 0);
+transition:background .6s linear; z-index:0; will-change: background}
+.hero-ring .ring-in{position:relative;z-index:1;text-align:center;line-height:1.1;
+display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+/* ===================================================================== */
+
 .hero-ring .ring-t{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .hero-ring .ring-l{font-size:8.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.4px}
 .hero-bottom{display:flex;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.12)}
@@ -254,7 +261,7 @@ border-radius:9px;padding:8px 11px;max-width:95%;text-align:center}
 border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
 .quick-chips button:hover{color:#fff;border-color:var(--stroke2)}
 .composer{display:flex;gap:6px;align-items:flex-end;padding-top:8px;
-padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); /* Фикс перекрытия клавиатурой на iOS/Android */
+padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 border-top:1px solid var(--stroke)}
 .composer textarea{flex:1;resize:none;max-height:100px;min-height:44px;border-radius:10px;background:var(--panel2);
 border:1px solid var(--stroke);padding:10px 12px;outline:none;font-size:13px;transition:.2s var(--ease)}
@@ -1924,17 +1931,15 @@ const l=(sched[d]||[]).map((s,i)=>`${i+1}. ${s}`).join("; ")||"—";
 return `${DN[d]}: ${l}`;
 }).join("\n");
 
-// === ФИКС ОШИБКИ 400: Ограничиваем объем данных, чтобы не превысить лимит токенов прокси/модели ===
 const sixtyDaysAgo = addDaysKey(todayDateKey(), -60);
 const recentHw = state.hw.filter(h => h.date >= sixtyDaysAgo);
 const hwLines = recentHw.length ? recentHw.map(h => `- [${h.date}] ${h.subject}: ${h.text} (${h.done ? "done" : "not done"})`).join("\n") : "—";
 
 const allMarks = Object.entries(state.grades).map(([s, m]) => {
-    const arr = m.map(normGrade).slice(-15); // Берем только последние 15 оценок по предмету
+    const arr = m.map(normGrade).slice(-15);
     const avg = arr.length ? (arr.reduce((a, g) => a + gradeValue(g), 0) / arr.length).toFixed(2) : "—";
     return `- ${s}: [${arr.map(g => gradeLabel(g) + (g.kr ? " КР" : "") + (g.note ? ` (${g.note})` : "")).join(", ")}] avg ${avg}`;
 }).join("\n") || "—";
-// =================================================================================================
 
 const krLines=state.krs.length?state.krs.map(k=>`- [${k.date}] ${k.subject}: ${k.note||"test"}${k.grade?` — grade ${gradeLabel(k.grade)}`:""}`).join("\n"):"—";
 const holLines=state.holidays.length?state.holidays.map(h=>`- [${h.from}..${h.to}] ${h.name||"holidays"}`).join("\n"):"—";
@@ -2164,9 +2169,7 @@ async function askAI(userText){
 const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
-// === ФИКС ОШИБКИ 400: Ограничиваем историю чата последними 8 сообщениями для экономии токенов ===
 const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-8).map(m=>({role:m.role,content:m.content}))];
-// =================================================================================================
 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);let full="";
 try{
 const resp=await fetch(API_URL,{
@@ -2261,7 +2264,6 @@ inp.value=b.dataset.q||""; autoGrow(); send();
 };
 });
 
-// === ФИКС МОБИЛЬНОЙ КЛАВИАТУРЫ: Скролл чата при изменении размера окна (открытие клавиатуры) ===
 if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
         if (activeView === 'chat') {
@@ -2269,7 +2271,6 @@ if (window.visualViewport) {
         }
     });
 }
-// ==============================================================================================
 
 window.addEventListener("resize",applyLayout);
 if("serviceWorker" in navigator){
