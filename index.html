@@ -374,7 +374,7 @@ display:grid;place-items:center;font-size:19px}
 .fest-tag{font-size:9px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;
 letter-spacing:.3px;text-transform:uppercase}
 .fest-tag.off{color:var(--kr);border:1px solid rgba(255,92,92,.5)}
-.fest-tag.school{color:var(--ok);border-color:rgba(61,220,132,.45);border:1px solid rgba(61,220,132,.45)}
+.fest-tag.school{color:var(--ok);border:1px solid rgba(61,220,132,.45)}
 .fest-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
 .fest-when{font-size:11px;color:var(--accent);margin-top:3px;font-weight:600}
 .ed-row{display:flex;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid var(--stroke);animation:rowIn .3s var(--ease2) both}
@@ -473,8 +473,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <script>
 const SCHEMA_VERSION = 2;
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
-const TEXT_MODEL = "am/nemotron-3-ultra-550b-a55b";
-const TEXT_MODEL_FALLBACK = "am/free";
+const TEXT_MODEL = "am/free";
 const API_TIMEOUT = 60000;
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
@@ -2377,23 +2376,20 @@ const typing=document.createElement("div");typing.className="msg ai typing";typi
 const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-8).map(m=>({role:m.role,content:m.content}))];
 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);
 let aiEl=null;
-async function requestModel(model){
+try{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({model,messages,stream:true}),
+body:JSON.stringify({model:TEXT_MODEL,messages}),
 signal:controller.signal
 });
-if(!resp.ok){
-const t=await resp.text().catch(()=> "");
-const err=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,160):""}`);
-err.status=resp.status;
-throw err;
-}
-let text="",think="";
+if(!resp.ok){const err=await resp.text().catch(()=>"");throw new Error(`HTTP ${resp.status}${err?": "+err.slice(0,160):""}`)}
 const ct=(resp.headers.get("Content-Type")||"").toLowerCase();
+let full="";
+typing.remove();
+aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
 if(ct.includes("text/event-stream")&&resp.body){
-const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";
+const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";let think="";
 while(true){
 const{value,done}=await reader.read();if(done)break;
 buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop()||"";
@@ -2403,39 +2399,21 @@ const data=l.slice(5).trim();if(data==="[DONE]")continue;
 try{
 const json=JSON.parse(data);
 const d=json.choices?.[0]?.delta||{};
-if(d.content){text+=d.content;aiEl.textContent=text;scrollChat();}
-else if(d.reasoning_content){think+=d.reasoning_content;if(!text){aiEl.textContent=think;scrollChat();}}
+if(d.content){full+=d.content;aiEl.textContent=full;scrollChat();}
+else if(d.reasoning_content&&!full){think+=d.reasoning_content;aiEl.textContent=think;scrollChat();}
 }catch{}
 }
 }
+if(!full.trim()&&think.trim())full=think;
 }else{
 const data=await resp.json();
 const msg=data.choices?.[0]?.message||{};
-text=msg.content||"";think=msg.reasoning_content||"";
-aiEl.textContent=text||think;scrollChat();
-}
-return {text,think};
-}
-try{
-typing.remove();
-aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
-let out;
-try{
-out=await requestModel(TEXT_MODEL);
-if(!out.text.trim()&&!out.think.trim()&&TEXT_MODEL_FALLBACK){
-aiEl.textContent="";
-out=await requestModel(TEXT_MODEL_FALLBACK);
-}
-}catch(e){
-if(TEXT_MODEL_FALLBACK&&e.name!=="AbortError"&&(e.status===400||e.status===404||e.status===429||(e.status&&e.status>=500))){
-aiEl.textContent="";
-out=await requestModel(TEXT_MODEL_FALLBACK);
-}else throw e;
+full=(msg.content&&String(msg.content).trim())?String(msg.content):String(msg.reasoning_content||"");
+aiEl.textContent=full;scrollChat();
 }
 clearTimeout(timer);
-const raw=(out.text.trim()?out.text:out.think).trim();
-if(!raw){aiEl.remove();throw new Error(T("err_empty"));}
-const{clean,actions}=extractActions(raw);
+if(!full.trim()){aiEl.remove();throw new Error(T("err_empty"))}
+const{clean,actions}=extractActions(full);
 let finalText=clean;
 if(actions.length){
 const applied=applyActions(actions);
@@ -2443,8 +2421,8 @@ const confirm=buildConfirmationText(applied);
 finalText=clean?(clean+"\n"+confirm):confirm;
 aiEl.textContent=finalText;
 }else{
-aiEl.textContent=raw;
-finalText=raw;
+aiEl.textContent=full;
+finalText=full;
 }
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
 scrollChat();
