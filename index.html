@@ -472,6 +472,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
+const BUILD = "no-stream-3";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const API_TIMEOUT = 60000;
@@ -2373,23 +2374,27 @@ async function askAI(userText){
 const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
-const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-8).map(m=>({role:m.role,content:m.content}))];
+const sys=buildSystemPrompt();
+const hist=state.history.slice(-8).map(m=>({role:m.role,content:m.content}));
 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);
 let aiEl=null;
-try{
+const call=async(messages)=>{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
+cache:"no-store",
 body:JSON.stringify({model:TEXT_MODEL,messages}),
 signal:controller.signal
 });
-if(!resp.ok){const err=await resp.text().catch(()=>"");throw new Error(`HTTP ${resp.status}${err?": "+err.slice(0,160):""}`)}
+if(!resp.ok){
+const t=await resp.text().catch(()=> "");
+const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,160):""}`);
+e.status=resp.status;throw e;
+}
 const ct=(resp.headers.get("Content-Type")||"").toLowerCase();
-let full="";
-typing.remove();
-aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
+let text="",think="";
 if(ct.includes("text/event-stream")&&resp.body){
-const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";let think="";
+const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";
 while(true){
 const{value,done}=await reader.read();if(done)break;
 buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop()||"";
@@ -2399,21 +2404,47 @@ const data=l.slice(5).trim();if(data==="[DONE]")continue;
 try{
 const json=JSON.parse(data);
 const d=json.choices?.[0]?.delta||{};
-if(d.content){full+=d.content;aiEl.textContent=full;scrollChat();}
-else if(d.reasoning_content&&!full){think+=d.reasoning_content;aiEl.textContent=think;scrollChat();}
+if(d.content){text+=d.content;aiEl.textContent=text;scrollChat();}
+else if(d.reasoning_content&&!text){think+=d.reasoning_content;aiEl.textContent=think;scrollChat();}
 }catch{}
 }
 }
-if(!full.trim()&&think.trim())full=think;
 }else{
 const data=await resp.json();
-const msg=data.choices?.[0]?.message||{};
-full=(msg.content&&String(msg.content).trim())?String(msg.content):String(msg.reasoning_content||"");
-aiEl.textContent=full;scrollChat();
+const m=data.choices?.[0]?.message||{};
+text=String(m.content||"");think=String(m.reasoning_content||"");
+aiEl.textContent=text||think;scrollChat();
+}
+return {text,think};
+};
+try{
+typing.remove();
+aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
+let out;
+try{
+out=await call([{role:"system",content:sys},...hist]);
+}catch(e){
+if(e.name==="AbortError")throw e;
+if(e.status===400||e.status===404||e.status===413||e.status===422){
+aiEl.textContent="";
+try{
+out=await call([{role:"system",content:sys},...hist.slice(-2)]);
+}catch(e2){
+if(e2.name==="AbortError")throw e2;
+aiEl.textContent="";
+out=await call([{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}]);
+}
+}else throw e;
+}
+let raw=(out.text.trim()?out.text:out.think).trim();
+if(!raw){
+aiEl.textContent="";
+const o2=await call([{role:"user",content:sys+"\n\n---\n\nВопрос ученика: "+userText}]);
+raw=(o2.text.trim()?o2.text:o2.think).trim();
 }
 clearTimeout(timer);
-if(!full.trim()){aiEl.remove();throw new Error(T("err_empty"))}
-const{clean,actions}=extractActions(full);
+if(!raw){aiEl.remove();throw new Error(T("err_empty"));}
+const{clean,actions}=extractActions(raw);
 let finalText=clean;
 if(actions.length){
 const applied=applyActions(actions);
@@ -2421,8 +2452,8 @@ const confirm=buildConfirmationText(applied);
 finalText=clean?(clean+"\n"+confirm):confirm;
 aiEl.textContent=finalText;
 }else{
-aiEl.textContent=full;
-finalText=full;
+aiEl.textContent=raw;
+finalText=raw;
 }
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
 scrollChat();
@@ -2491,11 +2522,14 @@ if (activeView === 'chat') scrollChat();
 }
 window.addEventListener("resize",applyLayout);
 if("serviceWorker" in navigator){
-window.addEventListener("load",()=>{
-navigator.serviceWorker.register("sw.js").catch(()=>{});
-});
+navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+}
+if(window.caches&&caches.keys){
+caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
 }
 try{
+document.body.dataset.build=BUILD;
+console.info("diary build:",BUILD);
 migrateNames();
 LS.set("schemaVersion", SCHEMA_VERSION);
 applyAcademicHolidays();
