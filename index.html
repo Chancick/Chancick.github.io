@@ -834,7 +834,6 @@ renderSchedule(false);
 applyI18n();
 });
 }
-/* ===== HERO DATA (soon / now / done / free) ===== */
 function heroData(){
 const dk=dateToDayKey(todayDateKey());
 const lessons=buildDay(dk).filter(x=>!x.break);
@@ -844,7 +843,6 @@ return { type:"free", subject:T("home_no_lessons"), start:null, end:null, prog:1
 const ns=nowSec();
 const first=lessons[0];
 const last=lessons[lessons.length-1];
-// идёт урок
 const nowLesson=lessons.find(l=>ns>=hhmmToMin(l.start)*60 && ns<hhmmToMin(l.end)*60);
 if(nowLesson){
 const s=hhmmToMin(nowLesson.start)*60, e=hhmmToMin(nowLesson.end)*60;
@@ -856,7 +854,6 @@ start:first.start, end:last.end,
 prog:pct, leftSec:remain, total:lessons.length
 };
 }
-// ещё не начались
 const next=lessons.find(l=>ns < hhmmToMin(l.start)*60);
 if(next){
 const s=hhmmToMin(next.start)*60;
@@ -869,7 +866,6 @@ start:first.start, end:last.end,
 prog:pct, leftSec:remain, total:lessons.length
 };
 }
-// после последнего урока
 return {
 type:"done",
 subject:T("home_done"),
@@ -999,69 +995,25 @@ console.error(err);
 viewEls.home.innerHTML=`<div class="card"><div class="empty" style="color:var(--bad)">Ошибка: ${esc(err.message)}</div></div>`;
 }
 }
-/* ===== LIVE-обновление: БЕЗ пересоздания DOM — только тексты и классы ===== */
 function updateHomeLive(){
 if(activeView!=="home") return;
 const card=$("#heroCard"); if(!card) return;
 const h=heroData();
 const ring=$("#heroRing"), t=$("#ringT");
 if(ring) ring.style.setProperty("--p", h.prog);
-
-// если сменилось состояние — обновляем поля инлайн, НЕ пересоздавая DOM (нет багов анимации)
 if(card.dataset.type !== h.type){
-  card.dataset.type = h.type;
-  card.classList.remove("now","soon","free","done");
-  const heroCls = h.type==="now"?"now":(h.type==="soon"?"soon":(h.type==="done"?"done":"free"));
-  card.classList.add(heroCls);
-
-  const kicker=card.querySelector(".hero-kicker");
-  const subj=card.querySelector(".hero-subj");
-  const meta=card.querySelector(".hero-meta");
-  const ringL=card.querySelector(".ring-l");
-  const cols=card.querySelectorAll(".hero-bottom .col");
-  const colStart=cols[0]?.querySelector(".val");
-  const colEnd=cols[1]?.querySelector(".val");
-
-  if(h.type==="now"){
-    if(kicker) kicker.textContent=`${T("home_now")}${h.lesson?" · №"+h.lesson.n:""}`;
-    if(subj) subj.textContent=h.subject;
-    if(meta) meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
-    if(t) t.textContent=heroRingTime(h.leftSec);
-    if(ringL) ringL.textContent=T("home_until_end");
-  } else if(h.type==="soon"){
-    if(kicker) kicker.textContent=`${T("home_soon")}${h.lesson?" · №"+h.lesson.n:""}`;
-    if(subj) subj.textContent=h.subject;
-    if(meta) meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
-    if(t) t.textContent=heroRingTime(h.leftSec);
-    if(ringL) ringL.textContent=T("home_until");
-  } else if(h.type==="done"){
-    if(kicker) kicker.textContent=`${T("home_total_lessons")}: ${h.total}`;
-    if(subj) subj.textContent=T("home_done");
-    if(meta) meta.textContent=`${T("home_last_bell")} ${h.lastBell}`;
-    if(t) t.textContent="100%";
-    if(ringL) ringL.textContent=T("home_100_today");
-  } else {
-    if(kicker) kicker.textContent=T("home_free");
-    if(subj) subj.textContent=T("home_no_lessons");
-    if(meta) meta.textContent="";
-    if(t) t.textContent="—";
-    if(ringL) ringL.textContent=T("home_100_today");
-  }
-  if(colStart) colStart.textContent=h.start||"—";
-  if(colEnd) colEnd.textContent=h.end||"—";
-  return;
+renderHome(false);
+return;
 }
-
-// в рамках одного состояния — только время в кольце и meta
 if(t){
-  if(h.type==="now" || h.type==="soon") t.textContent=heroRingTime(h.leftSec);
-  else if(h.type==="done") t.textContent="100%";
-  else t.textContent="—";
+if(h.type==="now" || h.type==="soon") t.textContent=heroRingTime(h.leftSec);
+else if(h.type==="done") t.textContent="100%";
+else t.textContent="—";
 }
 const meta=card.querySelector(".hero-meta");
 if(meta){
-  if(h.type==="now") meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
-  else if(h.type==="soon") meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
+if(h.type==="now") meta.textContent=`${T("home_until_end")} ${fmtDuration(h.leftSec)}`;
+else if(h.type==="soon") meta.textContent=`${T("home_starts_in")} ${fmtDuration(h.leftSec)}`;
 }
 }
 function subjectAvg(subject){ const gs=subjectGrades(subject); return gs.length?gs.reduce((a,g)=>a+gradeValue(g),0)/gs.length:null }
@@ -1831,7 +1783,7 @@ $("#mSave").onclick=()=>{
 const grade={v:chosen,sign,note:($("#mNote")?.value||"").trim(),kr:isKr};
 if(!state.grades[subject]) state.grades[subject]=[];
 if(selectedIdx>=0){ state.grades[subject][selectedIdx]=grade; toast(T("update_grade")); }
-else { state.grades[subject].push(grade); toast(T("add_grade")); }
+else { state.grades[subject].push(grade; toast(T("add_grade")); }
 if(isKr){
 const d=dateStr||selectedDate;
 if(isWeekendDateKey(d)) toast(T("weekend_not_allowed"));
@@ -1955,7 +1907,6 @@ applyLayout(); applyI18n(); renderAll(); toast(T("imported"));
 }catch(err){ console.error(err); toast(T("import_err")); }
 });
 }
-/* ===== СИСТЕМНЫЙ ПРОМТ (с расширенным контекстом уроков) ===== */
 function buildSystemPrompt(){
 const DN=DAY_NAMES();
 const sched=currentSchedule();
@@ -1973,7 +1924,6 @@ const krLines=state.krs.length?state.krs.map(k=>`- [${k.date}] ${k.subject}: ${k
 const holLines=state.holidays.length?state.holidays.map(h=>`- [${h.from}..${h.to}] ${h.name||"holidays"}`).join("\n"):"—";
 const absLines=state.absences.length?state.absences.map(a=>`- [${a.date}] ${a.subject}`).join("\n"):"—";
 const ov=overallAvg();
-/* контекст "сейчас" */
 const h=heroData();
 let nowBlock="";
 if(h.type==="now"){
