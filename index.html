@@ -22,10 +22,7 @@
 --ease2:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
-  height:100%;
-  height:100dvh;
-}
+html,body{height:100%;height:100dvh}
 body{
 margin:0;background:var(--bg);color:var(--txt);
 font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;overflow:hidden;
@@ -34,9 +31,7 @@ radial-gradient(900px 500px at 10% -10%, rgba(162,75,255,.16), transparent 60%),
 radial-gradient(800px 500px at 110% 0%, rgba(255,79,216,.10), transparent 60%);
 background-attachment:fixed;
 }
-button, a, .chk, .cal-day, .gitem, .ed-btn, .hw-add-btn, .del {
-  touch-action: manipulation;
-}
+button,a,.chk,.cal-day,.gitem,.ed-btn,.hw-add-btn,.del,.fest-item{touch-action:manipulation}
 button{font:inherit;color:var(--txt);transition:transform .18s var(--ease), background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease)}
 button:active{transform:scale(.96)}
 input,select,textarea{font:inherit;color:var(--txt)}
@@ -83,19 +78,14 @@ transition:background .5s var(--ease), box-shadow .5s var(--ease);
 .hero-kicker{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.8}
 .hero-subj{font-size:21px;font-weight:800;letter-spacing:-.3px;margin-top:3px;line-height:1.15}
 .hero-meta{font-size:12px;font-weight:600;opacity:.85;margin-top:3px}
-
-/* === ИСПРАВЛЕНИЕ: КРУЖОК ТЕПЕРЬ ТОЛЬКО РАМКА (ОБОДОК), ВСЕ РОВНО === */
-.hero-ring{width:84px;height:84px;flex:0 0 auto;border-radius:50%;position:relative;display:grid;place-items:center;
-background:transparent}
+.hero-ring{width:84px;height:84px;flex:0 0 auto;border-radius:50%;position:relative;display:grid;place-items:center;background:transparent}
 .hero-ring::before{content:"";position:absolute;inset:0;border-radius:50%;
 background:conic-gradient(rgba(255,255,255,.95) calc(var(--p,0)*1%), rgba(255,255,255,.1) 0);
 -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #fff 0);
 mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #fff 0);
-transition:background .6s linear; z-index:0; will-change: background}
+transition:background .6s linear;z-index:0;will-change:background}
 .hero-ring .ring-in{position:relative;z-index:1;text-align:center;line-height:1.1;
 display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
-/* ===================================================================== */
-
 .hero-ring .ring-t{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .hero-ring .ring-l{font-size:8.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.4px}
 .hero-bottom{display:flex;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.12)}
@@ -152,6 +142,7 @@ font-variant-numeric:tabular-nums;position:relative;transition:.18s var(--ease)}
 .cal-day.disabled{opacity:.28;cursor:not-allowed;pointer-events:none}
 .cal-day.hol{background:rgba(224,168,46,.12)}
 .cal-day.hol::before{content:"";position:absolute;left:4px;top:4px;width:4px;height:4px;border-radius:50%;background:var(--hol)}
+.cal-day.fest::before{content:"";position:absolute;left:4px;top:4px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
 .cal-day .dot{position:absolute;top:5px;right:5px;width:4px;height:4px;border-radius:50%;background:var(--kr)}
 .cal-day .dot.hw{background:var(--ok)}
 .lesson-block{border-bottom:1px solid var(--stroke);animation:rowIn .35s var(--ease2) both}
@@ -178,6 +169,8 @@ display:grid;place-items:center;margin-left:6px}
 .break{font-size:11px;color:var(--warn);margin:6px 0 6px 34px;display:flex;align-items:center;gap:5px}
 .break::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.7}
 .break.long{color:var(--muted);font-weight:500}
+.fest-line{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--accent);
+background:rgba(255,79,216,.08);border:1px solid rgba(255,79,216,.35);border-radius:9px;padding:8px 10px;margin-bottom:8px}
 .hw-under{margin:0 0 9px 34px;padding:8px 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--stroke)}
 .hw-line{display:flex;gap:8px;align-items:flex-start}
 .hw-line .txt{flex:1;min-width:0;font-size:12px;line-height:1.42;word-break:break-word}
@@ -235,9 +228,10 @@ font-weight:500;cursor:pointer;white-space:nowrap}
 .btn.sm{padding:9px 13px;font-size:12.5px}
 nav{position:absolute;left:8px;right:8px;bottom:calc(7px + var(--safe-b));display:flex;gap:3px;padding:5px;
 border-radius:16px;background:rgba(16,16,18,.95);border:1px solid var(--stroke);
-backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-nav button{flex:1;border:0;background:transparent;border-radius:11px;padding:9px 2px;display:flex;flex-direction:column;
-align-items:center;gap:3px;font-size:9px;color:var(--muted);font-weight:600;cursor:pointer}
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;min-width:56px;border:0;background:transparent;border-radius:11px;padding:9px 4px;display:flex;flex-direction:column;
+align-items:center;gap:3px;font-size:9px;color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap}
 nav button .ic{font-size:16px;line-height:1;transition:transform .25s var(--ease2)}
 nav button.on{color:var(--accent)}
 nav button.on .ic{transform:scale(1.18) translateY(-1px)}
@@ -261,8 +255,7 @@ border-radius:9px;padding:8px 11px;max-width:95%;text-align:center}
 border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
 .quick-chips button:hover{color:#fff;border-color:var(--stroke2)}
 .composer{display:flex;gap:6px;align-items:flex-end;padding-top:8px;
-padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-border-top:1px solid var(--stroke)}
+padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--stroke)}
 .composer textarea{flex:1;resize:none;max-height:100px;min-height:44px;border-radius:10px;background:var(--panel2);
 border:1px solid var(--stroke);padding:10px 12px;outline:none;font-size:13px;transition:.2s var(--ease)}
 .composer textarea:focus{border-color:var(--stroke2);background:var(--panel3)}
@@ -368,6 +361,22 @@ border-radius:9px;padding:8px 11px;font-size:12.5px;cursor:pointer;transition:.2
 .hol-title{font-size:13px;font-weight:700}
 .hol-range{font-size:11.5px;color:var(--muted);margin-top:1px}
 .hol-days{font-size:11px;color:var(--hol);margin-top:2px}
+.auto-tag{font-size:9px;color:var(--muted);border:1px solid var(--stroke2);border-radius:4px;padding:1px 5px;margin-left:6px;
+vertical-align:middle;text-transform:uppercase;letter-spacing:.3px}
+.fest-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--stroke);
+animation:rowIn .3s var(--ease2) both;cursor:pointer}
+.fest-item:last-child{border-bottom:0}
+.fest-item:hover .fest-name{color:var(--accent)}
+.fest-ic{width:42px;height:42px;flex:0 0 auto;border-radius:9px;background:var(--panel2);border:1px solid var(--stroke);
+display:grid;place-items:center;font-size:19px}
+.fest-body{flex:1;min-width:0}
+.fest-name{font-size:13px;font-weight:700;transition:color .2s var(--ease)}
+.fest-tag{font-size:9px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;
+letter-spacing:.3px;text-transform:uppercase}
+.fest-tag.off{color:var(--kr);border:1px solid rgba(255,92,92,.5)}
+.fest-tag.school{color:var(--ok);border-color:rgba(61,220,132,.45);border:1px solid rgba(61,220,132,.45)}
+.fest-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.fest-when{font-size:11px;color:var(--accent);margin-top:3px;font-weight:600}
 .ed-row{display:flex;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid var(--stroke);animation:rowIn .3s var(--ease2) both}
 .ed-row:last-child{border-bottom:0}
 .ed-num{width:24px;height:24px;flex:0 0 auto;border-radius:6px;background:var(--panel2);border:1px solid var(--stroke);
@@ -387,8 +396,8 @@ body.desktop.nav-collapsed .app{grid-template-columns:var(--nav-w-collapsed) 1fr
 body.desktop header{grid-area:head;padding:12px 20px 10px;border-bottom:1px solid var(--stroke)}
 body.desktop nav{grid-area:side;position:static;flex-direction:column;gap:4px;padding:12px 8px;border-radius:0;
 border:0;border-right:1px solid var(--stroke);background:var(--panel);backdrop-filter:none;
-align-self:stretch;height:auto;align-content:start;position:relative}
-body.desktop nav button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:9px;padding:10px 11px;font-size:13px;
+align-self:stretch;height:auto;align-content:start;position:relative;overflow:visible}
+body.desktop nav button{flex:0 0 auto;min-width:0;flex-direction:row;justify-content:flex-start;gap:9px;padding:10px 11px;font-size:13px;
 border-radius:9px;height:auto;overflow:hidden;white-space:nowrap}
 body.desktop nav button .ic{font-size:15px}
 body.desktop nav button.on{background:var(--panel3)}
@@ -424,6 +433,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <main id="view-schedule" class="hidden"></main>
 <main id="view-kr" class="hidden"></main>
 <main id="view-hol" class="hidden"></main>
+<main id="view-fest" class="hidden"></main>
 <main id="view-edit" class="hidden"></main>
 <main id="view-avg" class="hidden"></main>
 <main id="view-calc" class="hidden"></main>
@@ -449,6 +459,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <button data-view="schedule"><span class="ic">≡</span><span data-i18n="nav_schedule">Расписание</span></button>
 <button data-view="kr"><span class="ic">◈</span><span data-i18n="nav_kr">КР</span></button>
 <button data-view="hol"><span class="ic">⏸</span><span data-i18n="nav_hol">Каникулы</span></button>
+<button data-view="fest"><span class="ic">★</span><span data-i18n="nav_fest">Праздники</span></button>
 <button data-view="edit"><span class="ic">✎</span><span data-i18n="nav_edit">Правка</span></button>
 <button data-view="avg"><span class="ic">∑</span><span data-i18n="nav_avg">Балл</span></button>
 <button data-view="calc"><span class="ic">▣</span><span data-i18n="nav_calc">Кальк</span></button>
@@ -463,6 +474,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 const SCHEMA_VERSION = 2;
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/nemotron-3-ultra-550b-a55b";
+const TEXT_MODEL_FALLBACK = "am/free";
 const API_TIMEOUT = 60000;
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
@@ -486,8 +498,24 @@ const ALL_DAYS=["monday","tuesday","wednesday","thursday","friday","saturday","s
 const KR_EXCLUDE=["Классный час","Кл. час","Кл.час","Кл час"];
 const DEFAULT_PERSONA_RU = "Ты — добрый, поддерживающий ИИ-помощник школьного дневника. Ты всегда говоришь по-русски, тепло, вежливо и ободряюще, без осуждения и грубости. Ты никогда не ругаешь ученика, а помогаешь и подбадриваешь.";
 const DEFAULT_PERSONA_EN = "You are a kind, supportive school diary AI assistant. Always answer in English, warm and kind. You never scold the student; you encourage and help.";
+const FESTIVALS=[
+{m:1,d:1,icon:"🎄",official:true,ru:"Новый год",en:"New Year",dru:"Главный праздник года — ёлка, куранты и подарки.",den:"The main celebration of the year."},
+{m:1,d:7,icon:"✨",official:true,ru:"Рождество Христово",en:"Orthodox Christmas",dru:"Православное Рождество, государственный выходной.",den:"Orthodox Christmas, a public holiday."},
+{m:1,d:25,icon:"🎓",official:false,ru:"Татьянин день",en:"Students' Day",dru:"День российского студенчества.",den:"Russian Students' Day."},
+{m:2,d:23,icon:"🎖",official:true,ru:"День защитника Отечества",en:"Defender of the Fatherland Day",dru:"Праздник военных и всех мужчин.",den:"Honours the armed forces."},
+{m:3,d:8,icon:"🌷",official:true,ru:"Международный женский день",en:"International Women's Day",dru:"Весенний праздник — цветы и поздравления.",den:"Spring celebration of women."},
+{m:4,d:12,icon:"🚀",official:false,ru:"День космонавтики",en:"Cosmonautics Day",dru:"12 апреля 1961 года Гагарин первым полетел в космос.",den:"Gagarin's first space flight, 1961."},
+{m:5,d:1,icon:"🌸",official:true,ru:"Праздник Весны и Труда",en:"Spring and Labour Day",dru:"Первомай — весенние гуляния и демонстрации.",den:"May Day celebrations."},
+{m:5,d:9,icon:"⭐",official:true,ru:"День Победы",en:"Victory Day",dru:"Победа в Великой Отечественной войне. Парад и «Бессмертный полк».",den:"WWII victory commemoration."},
+{m:5,d:25,icon:"🔔",official:false,ru:"Последний звонок",en:"Last School Bell",dru:"Выпускники прощаются со школой.",den:"Graduates say goodbye to school."},
+{m:6,d:1,icon:"🧸",official:false,ru:"День защиты детей",en:"Children's Day",dru:"Первый день лета и праздник детства.",den:"International Children's Day."},
+{m:6,d:12,icon:"🇷🇺",official:true,ru:"День России",en:"Russia Day",dru:"Главный государственный праздник страны.",den:"National day of Russia."},
+{m:9,d:1,icon:"📚",official:false,ru:"День знаний",en:"Knowledge Day",dru:"Начало учебного года, торжественные линейки.",den:"Start of the school year."},
+{m:10,d:5,icon:"🍎",official:false,ru:"День учителя",en:"Teachers' Day",dru:"Поздравляем учителей и благодарим за их труд.",den:"Celebrating teachers."},
+{m:11,d:4,icon:"🤝",official:true,ru:"День народного единства",en:"Unity Day",dru:"Государственный праздник в память о событиях 1612 года.",den:"National unity holiday."}
+];
 const I18N={
-ru:{app_title:"Дневник",nav_home:"Главная",nav_schedule:"Расписание",nav_kr:"КР",nav_hol:"Каникулы",nav_edit:"Правка",nav_avg:"Балл",nav_calc:"Кальк",nav_chat:"ИИ",
+ru:{app_title:"Дневник",nav_home:"Главная",nav_schedule:"Расписание",nav_kr:"КР",nav_hol:"Каникулы",nav_fest:"Праздники",nav_edit:"Правка",nav_avg:"Балл",nav_calc:"Кальк",nav_chat:"ИИ",
 monday:"Понедельник",tuesday:"Вторник",wednesday:"Среда",thursday:"Четверг",friday:"Пятница",saturday:"Суббота",sunday:"Воскресенье",
 dow:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],
 lessons:"уроков",long_break:"длинная",break:"перемена",min:"мин",now:"идёт сейчас",day_off:"Выходной",
@@ -507,16 +535,24 @@ chat_intro:"Привет! Я ИИ-помощник по дневнику. Мог
 chat_placeholder:"Спроси про ДЗ или расписание… (/help)",
 err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",err_timeout:"Превышено время ожидания",
 comment:"Комментарий",plus:"+",minus:"−",neutral:"0",collapse:"Свернуть",expand:"Развернуть",
+sign_hint:"Знак — только похвала или замечание, на средний балл не влияет",
 kr_title:"Контрольные работы",kr_add:"+ добавить КР",kr_empty:"Контрольных пока нет",
 kr_mark:"Контрольная",kr_grade:"Оценка за КР",kr_new:"Новая контрольная",kr_note:"Что за работа",
 kr_added:"КР добавлена",kr_deleted:"КР удалена",kr_tag:"Контрольная работа",kr_grade_added:"Оценка за КР выставлена",
 prev:"Предыдущая неделя",next:"Следующая неделя",pick_date:"Выбери день",pick_subj:"Предмет (уроки этого дня)",
 no_subj_day:"В этот день нет уроков",custom_subj:"Свой предмет",
 past_not_allowed:"Нельзя создать КР на прошедшую дату",weekend_not_allowed:"Нельзя создать КР на выходной",
-holiday_not_allowed:"Нельзя создать КР на каникулах",
+holiday_not_allowed:"Нельзя создать КР на каникулах",fest_not_allowed:"Нельзя создать КР на праздник",
 hol_title:"Каникулы",hol_add:"+ добавить каникулы",hol_empty:"Каникул пока нет",hol_new:"Новые каникулы",
 hol_from:"Начало",hol_to:"Конец",hol_name:"Название (напр. Осенние)",hol_added:"Каникулы добавлены",hol_deleted:"Каникулы удалены",
 hol_too_short:"Каникулы должны быть не меньше недели",hol_bad_range:"Конец раньше начала",hol_days:"дней",hol_title_def:"Каникулы",
+hol_auto_tag:"авто",
+fest_title:"Праздники",fest_banner:"Праздник",fest_official:"Выходной",fest_school:"Учебный день",
+fest_today:"сегодня",fest_tomorrow:"завтра",fest_in:"через",fest_days:"дн.",
+academic:"Система обучения",academic_quarters:"Четверти",academic_trimesters:"Триместры",
+academic_hint_quarters:"4 четверти · осенние, зимние, весенние и летние каникулы проставляются автоматически",
+academic_hint_trimesters:"3 триместра · 1 триместр = 2 модуля (всего 6) · каникулы после каждого модуля ставятся автоматически",
+academic_applied:"Система изменена · каникулы обновлены",academic_now:"Сейчас идёт",academic_next:"Ближайшие каникулы",
 edit_title:"Изменить расписание",edit_day:"День",edit_add:"Добавить урок",edit_reset:"Сброс дня",
 edit_added:"Урок добавлен",edit_removed:"Урок удалён",edit_reset_done:"День сброшен к стандартному",
 edit_pick_subj:"Выбери предмет",edit_or_custom:"Или впиши свой",
@@ -538,7 +574,7 @@ avg_title:"Средний балл",avg_all:"По всем предметам",a
 avg_none:"Оценок пока нет",avg_marks:"оценок",calc_title:"Калькулятор",tips_title:"Подсказки",
 tips:[
 "Средний балл считается сам: сумма всех оценок делится на их количество.",
-"Знак «+» прибавляет 0,25 к оценке (например 5+ = 5.25), «−» отнимает 0,25.",
+"Знаки «+» и «−» — это похвала или замечание. На средний балл они не влияют.",
 "Контрольные работы (КР) учитываются в среднем так же, как обычные оценки.",
 "КР в расписании выделена красным тегом и красной рамкой оценки.",
 "Кнопка «О» в строке урока открывает модалку оценки.",
@@ -548,14 +584,16 @@ tips:[
 "В чате тоже есть голосовой ввод — нажми 🎤 и говори.",
 "В разделе «Правка» можно менять уроки: добавлять, удалять, переставлять.",
 "Предметы в редакторе выбираются из списка — своих названий вводить не нужно.",
-"На каникулы, выходные и прошлые дни КР ставить нельзя.",
-"Каникулы — минимум неделя.",
+"На каникулы, выходные, праздники и прошлые дни КР ставить нельзя.",
+"В настройках выбери систему обучения: четверти или триместры — каникулы проставятся сами.",
+"Триместры: 3 триместра по 2 модуля, каникулы после каждого модуля.",
+"Раздел «Праздники» показывает ближайшие праздники; нажми на праздник — откроется его день в расписании.",
 "Кнопка «Н» ставит отметку о пропуске урока.",
-"В календаре: красная точка — КР, зелёная — Д/З, жёлтая — каникулы.",
+"В календаре: красная точка — КР, зелёная — Д/З, жёлтая — каникулы, розовая — праздник.",
 "В чате есть команды: /help, /hw, /tomorrow, /avg, /clear.",
 "На ПК левую панель можно свернуть стрелкой ‹."
 ] },
-en:{app_title:"Diary",nav_home:"Home",nav_schedule:"Schedule",nav_kr:"Tests",nav_hol:"Holidays",nav_edit:"Edit",nav_avg:"Grade",nav_calc:"Calc",nav_chat:"AI",
+en:{app_title:"Diary",nav_home:"Home",nav_schedule:"Schedule",nav_kr:"Tests",nav_hol:"Breaks",nav_fest:"Festivals",nav_edit:"Edit",nav_avg:"Grade",nav_calc:"Calc",nav_chat:"AI",
 monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday",saturday:"Saturday",sunday:"Sunday",
 dow:["Mo","Tu","We","Th","Fr","Sa","Su"],
 lessons:"lessons",long_break:"long",break:"break",min:"min",now:"now",day_off:"Day off",
@@ -575,16 +613,24 @@ chat_intro:"Hi! I'm your diary AI assistant. I can check the schedule, average g
 chat_placeholder:"Ask about homework or schedule… (/help)",
 err_req:"Request error: ",err_empty:"Empty response from server",err_timeout:"Request timed out",
 comment:"Comment",plus:"+",minus:"−",neutral:"0",collapse:"Collapse",expand:"Expand",
+sign_hint:"The sign is praise or a remark only — it does not affect the average",
 kr_title:"Tests",kr_add:"+ add test",kr_empty:"No tests yet",
 kr_mark:"Test",kr_grade:"Test grade",kr_new:"New test",kr_note:"What test",
 kr_added:"Test added",kr_deleted:"Test deleted",kr_tag:"Test",kr_grade_added:"Test grade set",
 prev:"Previous week",next:"Next week",pick_date:"Pick a day",pick_subj:"Subject (lessons of this day)",
 no_subj_day:"No lessons on this day",custom_subj:"Custom subject",
 past_not_allowed:"Cannot create a test in the past",weekend_not_allowed:"Cannot create a test on a weekend",
-holiday_not_allowed:"Cannot create a test during holidays",
-hol_title:"Holidays",hol_add:"+ add holidays",hol_empty:"No holidays yet",hol_new:"New holidays",
-hol_from:"Start",hol_to:"End",hol_name:"Name (e.g. Autumn)",hol_added:"Holidays added",hol_deleted:"Holidays deleted",
-hol_too_short:"Holidays must be at least one week",hol_bad_range:"End is before start",hol_days:"days",hol_title_def:"Holidays",
+holiday_not_allowed:"Cannot create a test during breaks",fest_not_allowed:"Cannot create a test on a public holiday",
+hol_title:"Breaks",hol_add:"+ add break",hol_empty:"No breaks yet",hol_new:"New break",
+hol_from:"Start",hol_to:"End",hol_name:"Name (e.g. Autumn)",hol_added:"Break added",hol_deleted:"Break deleted",
+hol_too_short:"Breaks must be at least one week",hol_bad_range:"End is before start",hol_days:"days",hol_title_def:"Break",
+hol_auto_tag:"auto",
+fest_title:"Festivals & holidays",fest_banner:"Holiday",fest_official:"Day off",fest_school:"School day",
+fest_today:"today",fest_tomorrow:"tomorrow",fest_in:"in",fest_days:"d",
+academic:"Academic system",academic_quarters:"Quarters",academic_trimesters:"Trimesters",
+academic_hint_quarters:"4 quarters · autumn, winter, spring and summer breaks are added automatically",
+academic_hint_trimesters:"3 trimesters · 1 trimester = 2 modules (6 total) · breaks after each module are added automatically",
+academic_applied:"System changed · breaks updated",academic_now:"Current period",academic_next:"Next break",
 edit_title:"Edit schedule",edit_day:"Day",edit_add:"Add lesson",edit_reset:"Reset day",
 edit_added:"Lesson added",edit_removed:"Lesson removed",edit_reset_done:"Day reset to default",
 edit_pick_subj:"Pick a subject",edit_or_custom:"Or type your own",
@@ -606,7 +652,7 @@ avg_title:"Average grade",avg_all:"Across all subjects",avg_subjects:"By subject
 avg_none:"No grades yet",avg_marks:"grades",calc_title:"Calculator",tips_title:"Tips",
 tips:[
 "Average is calculated automatically: sum of all grades / count.",
-"'+' adds 0.25 (5+ = 5.25), '−' subtracts 0.25.",
+"'+' and '−' are praise or a remark only — they do not affect the average.",
 "Tests count in the average the same as regular grades.",
 "Test in the schedule has a red tag and red-bordered grade.",
 "'G' button in lesson row opens grade modal.",
@@ -616,10 +662,12 @@ tips:[
 "Voice input is also available in chat — tap 🎤 and speak.",
 "In 'Edit' you can add, remove or reorder lessons.",
 "Subjects are chosen from the list — no need to type your own.",
-"Cannot create tests in the past, on weekends or during holidays.",
-"Holidays must be at least one week.",
+"Cannot create tests in the past, on weekends, public holidays or during breaks.",
+"In settings pick the academic system: quarters or trimesters — breaks are added automatically.",
+"Trimesters: 3 trimesters of 2 modules each, with a break after every module.",
+"The 'Festivals' section shows upcoming holidays; tap one to open its day in the schedule.",
 "'A' button marks absence.",
-"Calendar: red dot — test, green dot — homework, yellow — holidays.",
+"Calendar: red dot — test, green — homework, yellow — break, pink — festival.",
 "Chat commands: /help, /hw, /tomorrow, /avg, /clear.",
 "On PC the left panel can be collapsed with ‹."
 ] }
@@ -628,6 +676,7 @@ const LS={
 get(k,d){try{return JSON.parse(localStorage.getItem("diary."+k))??d}catch{return d}},
 set(k,v){try{localStorage.setItem("diary."+k,JSON.stringify(v))}catch{}}
 };
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
 function detectDevice(){
 const saved = LS.get("layout", null);
 if(saved === "desktop" || saved === "mobile" || saved === "auto") return saved;
@@ -655,7 +704,8 @@ layout:detectDevice(),
 navCollapsed:LS.get("navCollapsed",false),
 hideDone:LS.get("hideDone",false),
 selectedDate:LS.get("selectedDate",null),
-customPrompt:LS.get("customPrompt","")
+customPrompt:LS.get("customPrompt",""),
+academicSystem:LS.get("academicSystem","quarters")
 };
 function save(k){LS.set(k,state[k])}
 function migrateNames(){
@@ -693,7 +743,7 @@ monday:T("monday"),tuesday:T("tuesday"),wednesday:T("wednesday"),
 thursday:T("thursday"),friday:T("friday"),saturday:T("saturday"),sunday:T("sunday")
 });
 function normGrade(g){ if(typeof g==="number") return {v:g,sign:"",note:"",kr:false}; return {v:Number(g.v)||0,sign:g.sign||"",note:g.note||"",kr:!!g.kr} }
-function gradeValue(g){ const n=normGrade(g); let v=n.v; if(n.sign==="+")v+=0.25; if(n.sign==="−")v-=0.25; return v }
+function gradeValue(g){ return normGrade(g).v }
 function gradeLabel(g){ const n=normGrade(g); return `${n.v}${n.sign}` }
 function subjectGrades(subject){ return (state.grades[subject]||[]).map(normGrade) }
 function currentSchedule(){
@@ -721,9 +771,90 @@ return x;
 function isPastDate(k){ return k < todayDateKey(); }
 function isWeekendDateKey(k){ const wd=keyToDate(k).getDay(); return wd===0 || wd===6; }
 function isHoliday(k){ return state.holidays.some(h=>k>=h.from && k<=h.to); }
-function isKrAllowedDate(k){ return !isPastDate(k) && !isWeekendDateKey(k) && !isHoliday(k); }
+function isKrAllowedDate(k){ return !isPastDate(k) && !isWeekendDateKey(k) && !isHoliday(k) && !isOfficialHolidayDate(k); }
 function daysBetweenInclusive(a,b){ return Math.round((keyToDate(b)-keyToDate(a))/86400000)+1; }
 function addDaysKey(k,n){ const d=keyToDate(k); d.setDate(d.getDate()+n); return dateKey(d); }
+function schoolYearStart(){ const n=new Date(); return n.getMonth()>=8?n.getFullYear():n.getFullYear()-1; }
+function academicBreaks(){
+const y=schoolYearStart();
+const K=(yy,m,dd)=>dateKey(new Date(yy,m-1,dd));
+if(state.academicSystem==="trimesters"){
+return [
+{from:K(y,10,5),to:K(y,10,11),ru:"Осенние каникулы",en:"Autumn break"},
+{from:K(y,11,16),to:K(y,11,22),ru:"Ноябрьские каникулы",en:"November break"},
+{from:K(y,12,31),to:K(y+1,1,10),ru:"Новогодние каникулы",en:"New Year break"},
+{from:K(y+1,2,15),to:K(y+1,2,21),ru:"Февральские каникулы",en:"February break"},
+{from:K(y+1,4,5),to:K(y+1,4,11),ru:"Апрельские каникулы",en:"April break"},
+{from:K(y+1,6,1),to:K(y+1,8,31),ru:"Летние каникулы",en:"Summer break"}
+];
+}
+return [
+{from:K(y,10,27),to:K(y,11,4),ru:"Осенние каникулы",en:"Autumn break"},
+{from:K(y,12,31),to:K(y+1,1,10),ru:"Зимние каникулы",en:"Winter break"},
+{from:K(y+1,3,27),to:K(y+1,4,4),ru:"Весенние каникулы",en:"Spring break"},
+{from:K(y+1,6,1),to:K(y+1,8,31),ru:"Летние каникулы",en:"Summer break"}
+];
+}
+function academicPeriods(){
+const y=schoolYearStart();
+const K=(yy,m,dd)=>dateKey(new Date(yy,m-1,dd));
+if(state.academicSystem==="trimesters"){
+return [
+{from:K(y,9,1),to:K(y,10,4),ru:"1 модуль · 1 триместр",en:"Module 1 · Trimester 1"},
+{from:K(y,10,12),to:K(y,11,15),ru:"2 модуль · 1 триместр",en:"Module 2 · Trimester 1"},
+{from:K(y,11,23),to:K(y,12,30),ru:"3 модуль · 2 триместр",en:"Module 3 · Trimester 2"},
+{from:K(y+1,1,11),to:K(y+1,2,14),ru:"4 модуль · 2 триместр",en:"Module 4 · Trimester 2"},
+{from:K(y+1,2,22),to:K(y+1,4,4),ru:"5 модуль · 3 триместр",en:"Module 5 · Trimester 3"},
+{from:K(y+1,4,12),to:K(y+1,5,31),ru:"6 модуль · 3 триместр",en:"Module 6 · Trimester 3"}
+];
+}
+return [
+{from:K(y,9,1),to:K(y,10,26),ru:"1 четверть",en:"Quarter 1"},
+{from:K(y,11,5),to:K(y,12,30),ru:"2 четверть",en:"Quarter 2"},
+{from:K(y+1,1,11),to:K(y+1,3,26),ru:"3 четверть",en:"Quarter 3"},
+{from:K(y+1,4,5),to:K(y+1,5,31),ru:"4 четверть",en:"Quarter 4"}
+];
+}
+function applyAcademicHolidays(){
+state.holidays=state.holidays.filter(h=>!h.auto);
+academicBreaks().forEach(b=>{
+state.holidays.push({id:uid(),from:b.from,to:b.to,name:state.lang==="en"?b.en:b.ru,auto:true});
+});
+save("holidays");
+}
+function currentPeriodLabel(){
+const tk=todayDateKey();
+const p=academicPeriods().find(p=>tk>=p.from&&tk<=p.to);
+if(p) return state.lang==="en"?p.en:p.ru;
+if(isHoliday(tk)) return T("hol_title");
+return T("day_off");
+}
+function nextBreakInfo(){
+const tk=todayDateKey();
+const b=academicBreaks().filter(b=>b.from>tk).sort((a,b)=>a.from.localeCompare(b.from))[0];
+if(!b) return null;
+return {name:state.lang==="en"?b.en:b.ru,from:b.from,days:daysBetweenInclusive(tk,b.from)-1};
+}
+function festivalOn(key){
+const d=keyToDate(key);const m=d.getMonth()+1,dd=d.getDate();
+const f=FESTIVALS.find(f=>f.m===m&&f.d===dd);
+if(f) return {...f,name:state.lang==="en"?f.en:f.ru,desc:state.lang==="en"?f.den:f.dru};
+if(m===1&&dd>=2&&dd<=8) return {m,d:dd,icon:"🎄",official:true,
+name:state.lang==="en"?"New Year holidays":"Новогодние каникулы",
+desc:state.lang==="en"?"Official winter holidays.":"Государственные новогодние выходные."};
+return null;
+}
+function isOfficialHolidayDate(k){ const f=festivalOn(k); return !!(f&&f.official); }
+function upcomingFestivals(limit){
+const tk=todayDateKey();const now=keyToDate(tk);
+const arr=FESTIVALS.map(f=>{
+let d=new Date(now.getFullYear(),f.m-1,f.d);
+if(dateKey(d)<tk) d=new Date(now.getFullYear()+1,f.m-1,f.d);
+const key=dateKey(d);
+return {...f,key,days:daysBetweenInclusive(tk,key)-1,name:state.lang==="en"?f.en:f.ru,desc:state.lang==="en"?f.den:f.dru};
+}).sort((a,b)=>a.days-b.days);
+return limit?arr.slice(0,limit):arr;
+}
 let selectedDate = state.selectedDate || todayDateKey();
 let calendarWeekStart = mondayOf(keyToDate(selectedDate));
 function hhmmToMin(s){const[h,m]=s.split(":").map(Number);return h*60+m}
@@ -750,7 +881,7 @@ return out;
 }
 const $=s=>document.querySelector(s);
 const viewEls={
-home:$("#view-home"),schedule:$("#view-schedule"),kr:$("#view-kr"),hol:$("#view-hol"),
+home:$("#view-home"),schedule:$("#view-schedule"),kr:$("#view-kr"),hol:$("#view-hol"),fest:$("#view-fest"),
 edit:$("#view-edit"),avg:$("#view-avg"),calc:$("#view-calc"),chat:$("#view-chat")
 };
 let activeView="home";
@@ -763,10 +894,16 @@ if(k==="chat"){el.classList.toggle("hidden",!on);el.style.display=on?"block":"no
 else el.classList.toggle("hidden",!on);
 });
 document.querySelectorAll("nav button[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+const nb=document.querySelector(`nav button[data-view="${v}"]`);
+const navEl=document.querySelector("nav");
+if(nb&&navEl&&navEl.scrollWidth>navEl.clientWidth+2){
+navEl.scrollTo({left:nb.offsetLeft-navEl.clientWidth/2+nb.clientWidth/2,behavior:"smooth"});
+}
 if(v==="home") renderHome(true);
 if(v==="schedule") renderSchedule(true);
 if(v==="kr") renderKR(true);
 if(v==="hol") renderHolidays(true);
+if(v==="fest") renderFest(true);
 if(v==="edit") renderEdit(true);
 if(v==="avg") renderAvg(true);
 if(v==="calc") renderCalc(true);
@@ -796,10 +933,11 @@ const isToday=(k===todayKeyStr);
 const isSel=(k===selKey);
 const isPast=(d < today);
 const hol=isHoliday(k);
+const fest=festivalOn(k);
 let disabled=false;
 if(disablePast && isPast) disabled=true;
 if(disableWeekend && isWeekend) disabled=true;
-if(disableHoliday && hol) disabled=true;
+if(disableHoliday && (hol||isOfficialHolidayDate(k))) disabled=true;
 let dots="";
 if(mode==="schedule"){
 const hasKr=state.krs.some(x=>x.date===k);
@@ -808,15 +946,15 @@ if(hasKr) dots='<span class="dot"></span>';
 else if(hasHw) dots='<span class="dot hw"></span>';
 }
 const holCls=(mode==="kr"||mode==="hol") && hol ? "hol" : "";
-cells.push(`<button class="cal-day ${isOther?'other':''} ${isWeekend?'weekend':''} ${isToday?'today':''} ${isSel&&!disabled?'on':''} ${disabled?'disabled':''} ${holCls}"
-data-date="${k}" ${disabled?'disabled aria-disabled="true"':''}>${d.getDate()}${dots}</button>`);
+const festCls=(mode==="schedule") && fest ? "fest" : "";
+cells.push(`<button class="cal-day ${isOther?'other':''} ${isWeekend?'weekend':''} ${isToday?'today':''} ${isSel&&!disabled?'on':''} ${disabled?'disabled':''} ${holCls} ${festCls}"
+data-date="${k}" title="${fest?esc(fest.name):''}" ${disabled?'disabled aria-disabled="true"':''}>${d.getDate()}${dots}</button>`);
 }
 const prevWeekStart=new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()-7);
 const prevWeekEnd=new Date(prevWeekStart.getFullYear(),prevWeekStart.getMonth(),prevWeekStart.getDate()+6);
 const prevDisabled=disablePast && (prevWeekEnd < today);
 const startMonth=T("months_nom")[weekStart.getMonth()];
 const endDate=new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()+6);
-const endMonth=T("months_nom")[endDate.getMonth()];
 const title = weekStart.getMonth()===endDate.getMonth()
 ? `${startMonth} ${weekStart.getFullYear()}`
 : `${T("months_short")[weekStart.getMonth()]} – ${T("months_short")[endDate.getMonth()]} ${endDate.getFullYear()}`;
@@ -851,7 +989,15 @@ applyI18n();
 });
 }
 function heroData(){
-const dk=dateToDayKey(todayDateKey());
+const tk=todayDateKey();
+if(isHoliday(tk)){
+return { type:"free", subject:T("hol_title"), start:null, end:null, prog:100, leftSec:0, total:0 };
+}
+const fest=festivalOn(tk);
+if(fest&&fest.official){
+return { type:"free", subject:`${fest.icon} ${fest.name}`, start:null, end:null, prog:100, leftSec:0, total:0 };
+}
+const dk=dateToDayKey(tk);
 const lessons=buildDay(dk).filter(x=>!x.break);
 if(!lessons.length){
 return { type:"free", subject:T("home_no_lessons"), start:null, end:null, prog:100, leftSec:0, total:0 };
@@ -864,11 +1010,7 @@ if(nowLesson){
 const s=hhmmToMin(nowLesson.start)*60, e=hhmmToMin(nowLesson.end)*60;
 const pct=Math.max(0,Math.min(100,((ns-s)/(e-s))*100));
 const remain=e-ns;
-return {
-type:"now", subject:nowLesson.subject, lesson:nowLesson,
-start:first.start, end:last.end,
-prog:pct, leftSec:remain, total:lessons.length
-};
+return {type:"now", subject:nowLesson.subject, lesson:nowLesson, start:first.start, end:last.end, prog:pct, leftSec:remain, total:lessons.length};
 }
 const next=lessons.find(l=>ns < hhmmToMin(l.start)*60);
 if(next){
@@ -876,22 +1018,9 @@ const s=hhmmToMin(next.start)*60;
 const remain=s-ns;
 const full=60*60;
 const pct=Math.max(0,Math.min(100,(1 - Math.min(remain,full)/full)*100));
-return {
-type:"soon", subject:next.subject, lesson:next,
-start:first.start, end:last.end,
-prog:pct, leftSec:remain, total:lessons.length
-};
+return {type:"soon", subject:next.subject, lesson:next, start:first.start, end:last.end, prog:pct, leftSec:remain, total:lessons.length};
 }
-return {
-type:"done",
-subject:T("home_done"),
-start:first.start,
-end:last.end,
-lastBell:last.end,
-prog:100,
-leftSec:0,
-total:lessons.length
-};
+return {type:"done", subject:T("home_done"), start:first.start, end:last.end, lastBell:last.end, prog:100, leftSec:0, total:lessons.length};
 }
 function fmtDuration(sec){
 if(sec<0) sec=0;
@@ -954,11 +1083,17 @@ const el=viewEls.home;
 const todayK=todayDateKey();
 const dk=dateToDayKey(todayK);
 const lessons=buildDay(dk).filter(x=>!x.break);
+const holToday=isHoliday(todayK);
+const festToday=festivalOn(todayK);
+const dayOff=holToday||(festToday&&festToday.official);
 const h=heroData();
 let html=heroHtml(h);
 html+=`<div class="card ${animate?'enter':''}">
 <h2>${T("home_today_lessons")}<span class="r"><a href="#" id="goAllDays" style="color:var(--accent);text-decoration:none;font-weight:700">${T("home_all_days")}</a></span></h2>`;
-if(!lessons.length) html+=`<div class="empty">${T("home_no_lessons")}</div>`;
+if(dayOff){
+html+=`<div class="empty" style="color:${holToday?'var(--hol)':'var(--accent)'}">${holToday?T("hol_title"):(festToday.icon+" "+esc(festToday.name))}</div>`;
+}
+else if(!lessons.length) html+=`<div class="empty">${T("home_no_lessons")}</div>`;
 else{
 const ns=nowMin();
 lessons.forEach((l,i)=>{
@@ -1152,9 +1287,16 @@ const focusDate=(active && active.classList?.contains("hw-inp"))?active.dataset.
 let html=calendarHtml({mode:"schedule"});
 const lessonsCount=list.filter(x=>!x.break).length;
 const holNow=isHoliday(dateStr);
-html+=`<div class="card ${animate?'enter':''}"><h2>${heading}<span class="r">${monthName} · ${START_TIME} · ${lessonsCount} ${T("lessons")}${holNow?' · '+T("hol_title").toLowerCase():''}</span></h2>`;
+const fest=festivalOn(dateStr);
+const dayOff=holNow||(fest&&fest.official);
+const metaRight=dayOff?(holNow?T("hol_title"):T("fest_official")):`${START_TIME} · ${lessonsCount} ${T("lessons")}`;
+const festSuffix=(fest&&!holNow)?` · ${T("fest_banner").toLowerCase()}`:"";
+html+=`<div class="card ${animate?'enter':''}"><h2>${heading}<span class="r">${monthName} · ${metaRight}${festSuffix}</span></h2>`;
 if(holNow) html+=`<div class="empty" style="color:var(--hol)">${T("hol_title")}</div>`;
-else if(!list.length) html+=`<div class="empty">${T("day_off")}</div>`;
+else if(fest&&fest.official) html+=`<div class="empty" style="color:var(--accent)">${fest.icon} ${T("fest_banner")}: ${esc(fest.name)}</div>`;
+else{
+if(fest) html+=`<div class="fest-line">${fest.icon} ${esc(fest.name)}</div>`;
+if(!list.length) html+=`<div class="empty">${T("day_off")}</div>`;
 else list.forEach(item=>{
 if(item.break){
 html+=`<div class="break ${item.isLong?'long':''}">${T("break")} ${item.start}–${item.end} · ${item.minutes} ${T("min")}${item.isLong?' · '+T("long_break"):''}</div>`;
@@ -1163,6 +1305,7 @@ const hwForSubject=state.hw.filter(h=>h.date===dateStr && h.subject.toLowerCase(
 html+=lessonBlockHtml(item,isToday,nm,dateStr,hwForSubject);
 }
 });
+}
 const ov=overallAvg();
 html+=`<div class="avg-row"><span class="label">${T("avg_grade")}</span><span class="val">${ov!==null?ov.toFixed(2):'—'}</span></div></div>`;
 const wp=weekProgress();
@@ -1259,7 +1402,7 @@ function toggleHW(id){const h=state.hw.find(x=>x.id===id);if(!h)return;h.done=!h
 function removeHW(id){state.hw=state.hw.filter(x=>x.id!==id);save("hw");toast(T("hw_deleted"))}
 function addHW(dateStr,subject,text){
 if(!subject||!text)return false;
-state.hw.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),date:dateStr,subject,text,done:false,created:Date.now()});
+state.hw.push({id:uid(),date:dateStr,subject,text,done:false,created:Date.now()});
 save("hw");return true;
 }
 function toggleAbsence(subject, dateStr){
@@ -1268,7 +1411,7 @@ if(list.length){
 state.absences=state.absences.filter(a=>!(a.date===dateStr && a.subject.toLowerCase()===subject.toLowerCase()));
 save("absences"); toast(T("absence_removed"));
 } else {
-state.absences.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),date:dateStr,subject});
+state.absences.push({id:uid(),date:dateStr,subject});
 save("absences"); toast(T("absence_added"));
 }
 if(activeView==="schedule") renderSchedule(false);
@@ -1396,6 +1539,7 @@ const k=b.dataset.date;
 if(isPastDate(k)){toast(T("past_not_allowed"));return}
 if(isWeekendDateKey(k)){toast(T("weekend_not_allowed"));return}
 if(isHoliday(k)){toast(T("holiday_not_allowed"));return}
+if(isOfficialHolidayDate(k)){toast(T("fest_not_allowed"));return}
 pickedDate=k; pickedSubj=""; paint();
 });
 sheet.querySelectorAll("#subjChips button").forEach(b=>b.onclick=()=>{
@@ -1408,10 +1552,11 @@ $("#mSave").onclick=()=>{
 if(isPastDate(pickedDate)){toast(T("past_not_allowed"));return}
 if(isWeekendDateKey(pickedDate)){toast(T("weekend_not_allowed"));return}
 if(isHoliday(pickedDate)){toast(T("holiday_not_allowed"));return}
+if(isOfficialHolidayDate(pickedDate)){toast(T("fest_not_allowed"));return}
 const s=(pickedSubj||($("#kSubjCustom")?.value||"")).trim();
 const n=($("#kNote")?.value||"").trim();
 if(!pickedDate||!s){toast(T("fill_fields"));return}
-state.krs.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),date:pickedDate,subject:s,note:n,grade:null});
+state.krs.push({id:uid(),date:pickedDate,subject:s,note:n,grade:null});
 save("krs"); closeModal(); toast(T("kr_added")); renderKR(false);
 };
 }
@@ -1430,6 +1575,7 @@ ${[2,3,4,5].map(m=>`<button class="btn" data-m="${m}" style="flex:1;font-size:16
 <button data-sign="" class="${sign===''?'on':''}">${T("neutral")}</button>
 <button data-sign="−" class="${sign==='−'?'on':''}">${T("minus")}</button>
 </div>
+<div style="font-size:10.5px;color:var(--muted2);margin:-4px 0 8px">${T("sign_hint")}</div>
 <input class="inp" id="kGNote" placeholder="${T("comment")}" maxlength="80">
 <div class="row" style="margin-top:4px">
 <button class="btn ghost" id="mCancel">${T("cancel")}</button>
@@ -1452,7 +1598,15 @@ openModal(); paint();
 }
 function renderHolidays(animate){
 const el=viewEls.hol;
-let html=`<div class="card ${animate?'enter':''}"><h2>${T("hol_title")}<span class="r">${state.holidays.length}</span></h2>`;
+const nb=nextBreakInfo();
+let html=`<div class="card ${animate?'enter':''}" style="padding:11px 13px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700">${T("academic_now")}</span>
+<span style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--accent)">${esc(currentPeriodLabel())}</span>
+</div>
+${nb?`<div style="font-size:11.5px;color:var(--muted);margin-top:5px">${T("academic_next")}: ${esc(nb.name)} · ${nb.days===0?T("fest_today"):`${T("fest_in")} ${nb.days} ${T("fest_days")}`}</div>`:""}
+</div>`;
+html+=`<div class="card ${animate?'enter':''}"><h2>${T("hol_title")}<span class="r">${state.holidays.length}</span></h2>`;
 if(!state.holidays.length) html+=`<div class="empty">${T("hol_empty")}</div>`;
 else{
 const sorted=[...state.holidays].sort((a,b)=>a.from.localeCompare(b.from));
@@ -1461,7 +1615,7 @@ const fromD=keyToDate(h.from), toD=keyToDate(h.to);
 const days=daysBetweenInclusive(h.from,h.to);
 html+=`<div class="hol-item" style="animation-delay:${i*30}ms">
 <div class="hol-dates">
-<div class="hol-title">${esc(h.name||T("hol_title_def"))}</div>
+<div class="hol-title">${esc(h.name||T("hol_title_def"))}${h.auto?`<span class="auto-tag">${T("hol_auto_tag")}</span>`:""}</div>
 <div class="hol-range">${fromD.getDate()} ${T("months")[fromD.getMonth()]} — ${toD.getDate()} ${T("months")[toD.getMonth()]} ${toD.getFullYear()}</div>
 <div class="hol-days">${days} ${T("hol_days")}</div>
 </div>
@@ -1524,12 +1678,38 @@ $("#mCancel").onclick=closeModal;
 $("#mSave").onclick=()=>{
 if(toDate<fromDate){toast(T("hol_bad_range"));return}
 if(daysBetweenInclusive(fromDate,toDate)<7){toast(T("hol_too_short"));return}
-state.holidays.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),
-from:fromDate,to:toDate,name:(nameText||"").trim()||T("hol_title_def")});
+state.holidays.push({id:uid(),from:fromDate,to:toDate,name:(nameText||"").trim()||T("hol_title_def")});
 save("holidays"); closeModal(); toast(T("hol_added")); renderHolidays(false);
 };
 }
 openModal(); paint();
+}
+function renderFest(animate){
+const el=viewEls.fest;
+const items=upcomingFestivals();
+let html=`<div class="card ${animate?'enter':''}"><h2>${T("fest_title")}<span class="r">${items.length}</span></h2>`;
+items.forEach((f,i)=>{
+const dObj=keyToDate(f.key);
+const when=f.days===0?T("fest_today"):f.days===1?T("fest_tomorrow"):`${T("fest_in")} ${f.days} ${T("fest_days")}`;
+html+=`<div class="fest-item" style="animation-delay:${i*25}ms" data-festdate="${f.key}">
+<div class="fest-ic">${f.icon}</div>
+<div class="fest-body">
+<div class="fest-name">${esc(f.name)}${f.official?`<span class="fest-tag off">${T("fest_official")}</span>`:`<span class="fest-tag school">${T("fest_school")}</span>`}</div>
+<div class="fest-desc">${esc(f.desc)}</div>
+<div class="fest-when">${dObj.getDate()} ${T("months")[dObj.getMonth()]} · ${when}</div>
+</div>
+</div>`;
+});
+html+=`</div>`;
+el.innerHTML=html;
+if(animate) el.classList.add("view-enter");
+el.querySelectorAll("[data-festdate]").forEach(b=>b.onclick=()=>{
+selectedDate=b.dataset.festdate;
+state.selectedDate=selectedDate; save("selectedDate");
+calendarWeekStart=mondayOf(keyToDate(selectedDate));
+applyI18n();
+setView("schedule");
+});
 }
 let editDay="monday";
 function renderEdit(animate){
@@ -1755,6 +1935,7 @@ ${[2,3,4,5].map(m=>`<button class="btn" data-m="${m}" style="flex:1;font-size:16
 <button data-sign="" class="${sign===''?'on':''}">${T("neutral")}</button>
 <button data-sign="−" class="${sign==='−'?'on':''}">${T("minus")}</button>
 </div>
+<div style="font-size:10.5px;color:var(--muted2);margin:-4px 0 8px">${T("sign_hint")}</div>
 <label class="cbox" style="margin-bottom:8px">
 <input type="checkbox" id="mKr" ${isKr?'checked':''}>
 <span class="box">${SVG_CHECK}</span>
@@ -1804,9 +1985,9 @@ if(isKr){
 const d=dateStr||selectedDate;
 if(isWeekendDateKey(d)) toast(T("weekend_not_allowed"));
 else if(isHoliday(d)) toast(T("holiday_not_allowed"));
+else if(isOfficialHolidayDate(d)) toast(T("fest_not_allowed"));
 else {
-state.krs.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),
-date:d,subject,note:grade.note||T("kr_tag"),grade:{...grade}});
+state.krs.push({id:uid(),date:d,subject,note:grade.note||T("kr_tag"),grade:{...grade}});
 save("krs");
 }
 }
@@ -1832,6 +2013,16 @@ sheet.innerHTML=`<h3>${T("settings")}</h3>
 <button data-layout="mobile" class="${layout==='mobile'?'on':''}">${T("layout_mobile")}</button>
 <button data-layout="desktop" class="${layout==='desktop'?'on':''}">${T("layout_desktop")}</button>
 </div></div>
+<div class="set-row" style="display:block">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+<div class="set-label">${T("academic")}</div>
+<div class="seg" id="segAcademic">
+<button data-ac="quarters" class="${state.academicSystem==='quarters'?'on':''}">${T("academic_quarters")}</button>
+<button data-ac="trimesters" class="${state.academicSystem==='trimesters'?'on':''}">${T("academic_trimesters")}</button>
+</div>
+</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45">${state.academicSystem==='trimesters'?T("academic_hint_trimesters"):T("academic_hint_quarters")}</div>
+</div>
 <div class="set-row">
 <div class="set-label">${T("hide_done")}</div>
 <label class="cbox" style="margin:0">
@@ -1856,13 +2047,21 @@ sheet.innerHTML=`<h3>${T("settings")}</h3>
 openModal(); $("#mCancel").onclick=closeModal;
 setTimeout(()=>{ const ta=$("#customPrompt"); if(ta) ta.focus({preventScroll:true}); }, 300);
 sheet.querySelectorAll("#segLang button").forEach(b=>b.onclick=()=>{
-state.lang=b.dataset.lang; save("lang"); applyI18n(); renderAll(); toast(T("saved"));
+state.lang=b.dataset.lang; save("lang");
+applyAcademicHolidays();
+applyI18n(); renderAll(); toast(T("saved"));
 setTimeout(()=>{ if(modalOpen) openSettings(); }, 60);
 });
 sheet.querySelectorAll("#segLayout button").forEach(b=>b.onclick=()=>{
 state.layout=b.dataset.layout; save("layout");
 sheet.querySelectorAll("#segLayout button").forEach(x=>x.classList.toggle("on",x===b));
 applyLayout(); toast(T("saved"));
+});
+sheet.querySelectorAll("#segAcademic button").forEach(b=>b.onclick=()=>{
+if(state.academicSystem===b.dataset.ac) return;
+state.academicSystem=b.dataset.ac; save("academicSystem");
+applyAcademicHolidays(); renderAll(); toast(T("academic_applied"));
+setTimeout(()=>{ if(modalOpen) openSettings(); }, 60);
 });
 const hideChk=$("#hideDoneChk");
 if(hideChk) hideChk.onchange=()=>{ state.hideDone=hideChk.checked; save("hideDone"); renderAll(); toast(T("saved")); };
@@ -1884,7 +2083,8 @@ const data={
 schemaVersion:SCHEMA_VERSION,
 hw:state.hw, grades:state.grades, krs:state.krs, holidays:state.holidays, absences:state.absences,
 scheduleOverride:state.scheduleOverride, history:state.history, lang:state.lang, layout:state.layout,
-navCollapsed:state.navCollapsed, hideDone:state.hideDone, selectedDate:state.selectedDate, customPrompt:state.customPrompt
+navCollapsed:state.navCollapsed, hideDone:state.hideDone, selectedDate:state.selectedDate, customPrompt:state.customPrompt,
+academicSystem:state.academicSystem
 };
 const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
 const a=document.createElement("a");
@@ -1916,8 +2116,10 @@ if(typeof data.navCollapsed==="boolean") state.navCollapsed=data.navCollapsed;
 if(typeof data.hideDone==="boolean") state.hideDone=data.hideDone;
 if(typeof data.selectedDate==="string"){ state.selectedDate=data.selectedDate; selectedDate=data.selectedDate; calendarWeekStart=mondayOf(keyToDate(selectedDate)); }
 if(typeof data.customPrompt==="string") state.customPrompt=data.customPrompt;
-["hw","grades","krs","holidays","absences","scheduleOverride","history","lang","layout","navCollapsed","hideDone","selectedDate","customPrompt"].forEach(k=>save(k));
+if(data.academicSystem==="quarters"||data.academicSystem==="trimesters") state.academicSystem=data.academicSystem;
+["hw","grades","krs","holidays","absences","scheduleOverride","history","lang","layout","navCollapsed","hideDone","selectedDate","customPrompt","academicSystem"].forEach(k=>save(k));
 migrateNames();
+applyAcademicHolidays();
 applyLayout(); applyI18n(); renderAll(); toast(T("imported"));
 }
 }catch(err){ console.error(err); toast(T("import_err")); }
@@ -1930,22 +2132,20 @@ const dayLines=ALL_DAYS.map(d=>{
 const l=(sched[d]||[]).map((s,i)=>`${i+1}. ${s}`).join("; ")||"—";
 return `${DN[d]}: ${l}`;
 }).join("\n");
-
-const sixtyDaysAgo = addDaysKey(todayDateKey(), -60);
-const recentHw = state.hw.filter(h => h.date >= sixtyDaysAgo);
-const hwLines = recentHw.length ? recentHw.map(h => `- [${h.date}] ${h.subject}: ${h.text} (${h.done ? "done" : "not done"})`).join("\n") : "—";
-
-const allMarks = Object.entries(state.grades).map(([s, m]) => {
-    const arr = m.map(normGrade).slice(-15);
-    const avg = arr.length ? (arr.reduce((a, g) => a + gradeValue(g), 0) / arr.length).toFixed(2) : "—";
-    return `- ${s}: [${arr.map(g => gradeLabel(g) + (g.kr ? " КР" : "") + (g.note ? ` (${g.note})` : "")).join(", ")}] avg ${avg}`;
-}).join("\n") || "—";
-
+const sixtyDaysAgo=addDaysKey(todayDateKey(),-60);
+const recentHw=state.hw.filter(h=>h.date>=sixtyDaysAgo);
+const hwLines=recentHw.length?recentHw.map(h=>`- [${h.date}] ${h.subject}: ${h.text} (${h.done?"done":"not done"})`).join("\n"):"—";
+const allMarks=Object.entries(state.grades).map(([s,m])=>{
+const arr=m.map(normGrade).slice(-15);
+const avg=arr.length?(arr.reduce((a,g)=>a+gradeValue(g),0)/arr.length).toFixed(2):"—";
+return `- ${s}: [${arr.map(g=>gradeLabel(g)+(g.kr?" КР":"")+(g.note?` (${g.note})`:"")).join(", ")}] avg ${avg}`;
+}).join("\n")||"—";
 const krLines=state.krs.length?state.krs.map(k=>`- [${k.date}] ${k.subject}: ${k.note||"test"}${k.grade?` — grade ${gradeLabel(k.grade)}`:""}`).join("\n"):"—";
-const holLines=state.holidays.length?state.holidays.map(h=>`- [${h.from}..${h.to}] ${h.name||"holidays"}`).join("\n"):"—";
+const holLines=state.holidays.length?state.holidays.map(h=>`- [${h.from}..${h.to}] ${h.name||"holidays"}${h.auto?" (auto)":""}`).join("\n"):"—";
 const absLines=state.absences.length?state.absences.map(a=>`- [${a.date}] ${a.subject}`).join("\n"):"—";
 const ov=overallAvg();
 const h=heroData();
+const fest=festivalOn(todayDateKey());
 let nowBlock="";
 if(h.type==="now"){
 nowBlock=`Сейчас идёт урок №${h.lesson?.n} «${h.subject}», до конца ${fmtDuration(h.leftSec)}. Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
@@ -1954,11 +2154,16 @@ nowBlock=`До начала урока №${h.lesson?.n} «${h.subject}» ост
 } else if(h.type==="done"){
 nowBlock=`Уроки на сегодня закончились. Последний звонок прозвенел в ${h.lastBell}. Всего уроков было: ${h.total}. Первый урок был в ${h.start}.`;
 } else {
-nowBlock=`Сегодня уроков нет (выходной/каникулы).`;
+nowBlock=fest&&fest.official?`Сегодня праздник — ${fest.name}. Уроков нет.`:(isHoliday(todayDateKey())?"Сегодня каникулы, уроков нет.":"Сегодня уроков нет (выходной).");
 }
+const festLines=upcomingFestivals(4).map(f=>`${f.name} (${f.key}${f.official?", official day off":""})`).join("; ");
 return `${currentPersona()}
 Selected date in calendar: ${selectedDate}; today: ${todayDateKey()}; current time: ${new Date().toTimeString().slice(0,5)}.
 Overall average grade: ${ov!==null?ov.toFixed(2):"—"}.
+ACADEMIC SYSTEM: ${state.academicSystem==="trimesters"?"trimesters (3 trimesters, 2 modules each, 6 modules total, breaks after each module)":"quarters (4 quarters)"}. Current period: ${currentPeriodLabel()}.
+${fest?`TODAY IS A HOLIDAY/FESTIVAL: ${fest.name}${fest.official?" (official day off, no lessons)":""}.`:""}
+PUBLIC HOLIDAYS (official days off, no lessons): Jan 1–8, Feb 23, Mar 8, May 1, May 9, Jun 12, Nov 4.
+UPCOMING FESTIVALS: ${festLines}
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
 SCHEDULE (current, lessons start at ${START_TIME}; Monday has a long 20-min break after the 3rd lesson):
 ${dayLines}
@@ -1968,7 +2173,7 @@ GRADES (by subject, last 15 marks):
 ${allMarks}
 TESTS (КР):
 ${krLines}
-HOLIDAYS:
+BREAKS (каникулы):
 ${holLines}
 ABSENCES (Н):
 ${absLines}
@@ -1991,7 +2196,9 @@ Supported actions:
 - {"type":"add_holiday","from":"YYYY-MM-DD","to":"YYYY-MM-DD","name":"..."}
 - {"type":"remove_holiday","from":"YYYY-MM-DD"} or {"type":"remove_holiday","name":"..."}
 Rules:
-- Never create tests (КР) in the past, on weekends, or during holidays.
+- Grade signs "+" and "−" are praise/remark only and DO NOT affect the average grade.
+- Never create tests (КР) in the past, on weekends, during breaks, or on official public holidays.
+- On official public holidays and during breaks there are no lessons.
 - You know how many minutes until the next lesson / until the current lesson ends / when lessons ended. Use it if the user asks "сколько до урока/до конца/во сколько закончились уроки".
 - If the user already answered clarifying questions (e.g. said the day and text), apply the action immediately without asking again.
 - Never show technical errors or raw HTTP codes to the user.
@@ -2096,8 +2303,7 @@ state.grades[a.subject].push(grade);
 if(grade.kr){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
 if(isKrAllowedDate(d)){
-state.krs.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),
-date:d,subject:a.subject,note:grade.note||T("kr_tag"),grade:{...grade}});
+state.krs.push({id:uid(),date:d,subject:a.subject,note:grade.note||T("kr_tag"),grade:{...grade}});
 save("krs");
 }
 }
@@ -2109,9 +2315,9 @@ const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
 if(isPastDate(d)){toast(T("past_not_allowed"));return}
 if(isWeekendDateKey(d)){toast(T("weekend_not_allowed"));return}
 if(isHoliday(d)){toast(T("holiday_not_allowed"));return}
+if(isOfficialHolidayDate(d)){toast(T("fest_not_allowed"));return}
 const grade=(a.value!==undefined&&a.value!==null)?{v:Number(a.value)||5,sign:(a.sign==="+"||a.sign==="−")?a.sign:"",note:a.note_grade||"",kr:true}:null;
-state.krs.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),
-date:d,subject:a.subject,note:a.note||T("kr_tag"),grade:grade||null});
+state.krs.push({id:uid(),date:d,subject:a.subject,note:a.note||T("kr_tag"),grade:grade||null});
 if(grade){
 if(!state.grades[a.subject]) state.grades[a.subject]=[];
 state.grades[a.subject].push({...grade});
@@ -2123,7 +2329,7 @@ applied.push(`создал КР по «${a.subject}» на ${dObj.getDate()} ${T
 }
 if(a.type==="add_absence"&&a.subject){
 const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:selectedDate;
-state.absences.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),date:d,subject:a.subject});
+state.absences.push({id:uid(),date:d,subject:a.subject});
 save("absences");
 const dObj=keyToDate(d);
 applied.push(`поставил Н по «${a.subject}» на ${dObj.getDate()} ${T("months")[dObj.getMonth()]}`);
@@ -2138,8 +2344,7 @@ if(state.absences.length!==before) applied.push(`убрал Н по «${a.subjec
 if(a.type==="add_holiday"&&a.from&&a.to){
 if(a.to<a.from){toast(T("hol_bad_range"));return}
 if(daysBetweenInclusive(a.from,a.to)<7){toast(T("hol_too_short"));return}
-state.holidays.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),
-from:a.from,to:a.to,name:a.name||T("hol_title_def")});
+state.holidays.push({id:uid(),from:a.from,to:a.to,name:a.name||T("hol_title_def")});
 save("holidays");
 applied.push(`добавил каникулы ${a.from}–${a.to}`);
 }
@@ -2170,44 +2375,81 @@ const box=$("#msgs");
 state.history.push({role:"user",content:userText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";typing.innerHTML="<i></i><i></i><i></i>";box.appendChild(typing);scrollChat();
 const messages=[{role:"system",content:buildSystemPrompt()},...state.history.slice(-8).map(m=>({role:m.role,content:m.content}))];
-const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);let full="";
-try{
+const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_TIMEOUT);
+let aiEl=null;
+async function requestModel(model){
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({model:TEXT_MODEL,messages}),
+body:JSON.stringify({model,messages,stream:true}),
 signal:controller.signal
 });
-if(!resp.ok){const err=await resp.text().catch(()=>"");throw new Error(`HTTP ${resp.status}${err?": "+err.slice(0,160):""}`)}
-if(!resp.body)throw new Error(T("err_empty"));
+if(!resp.ok){
+const t=await resp.text().catch(()=> "");
+const err=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,160):""}`);
+err.status=resp.status;
+throw err;
+}
+let text="",think="";
+const ct=(resp.headers.get("Content-Type")||"").toLowerCase();
+if(ct.includes("text/event-stream")&&resp.body){
 const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";
-typing.remove();const aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);
 while(true){
 const{value,done}=await reader.read();if(done)break;
 buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop()||"";
 for(const line of parts){
 const l=line.trim();if(!l.startsWith("data:"))continue;
 const data=l.slice(5).trim();if(data==="[DONE]")continue;
-try{const json=JSON.parse(data);const delta=json.choices?.[0]?.delta?.content||"";if(delta){full+=delta;aiEl.textContent=full;scrollChat()}}catch{}
+try{
+const json=JSON.parse(data);
+const d=json.choices?.[0]?.delta||{};
+if(d.content){text+=d.content;aiEl.textContent=text;scrollChat();}
+else if(d.reasoning_content){think+=d.reasoning_content;if(!text){aiEl.textContent=think;scrollChat();}}
+}catch{}
 }
+}
+}else{
+const data=await resp.json();
+const msg=data.choices?.[0]?.message||{};
+text=msg.content||"";think=msg.reasoning_content||"";
+aiEl.textContent=text||think;scrollChat();
+}
+return {text,think};
+}
+try{
+typing.remove();
+aiEl=document.createElement("div");aiEl.className="msg ai";box.appendChild(aiEl);scrollChat();
+let out;
+try{
+out=await requestModel(TEXT_MODEL);
+if(!out.text.trim()&&!out.think.trim()&&TEXT_MODEL_FALLBACK){
+aiEl.textContent="";
+out=await requestModel(TEXT_MODEL_FALLBACK);
+}
+}catch(e){
+if(TEXT_MODEL_FALLBACK&&e.name!=="AbortError"&&(e.status===400||e.status===404||e.status===429||(e.status&&e.status>=500))){
+aiEl.textContent="";
+out=await requestModel(TEXT_MODEL_FALLBACK);
+}else throw e;
 }
 clearTimeout(timer);
-if(!full.trim()){aiEl.remove();throw new Error(T("err_empty"))}
-const{clean,actions}=extractActions(full);
+const raw=(out.text.trim()?out.text:out.think).trim();
+if(!raw){aiEl.remove();throw new Error(T("err_empty"));}
+const{clean,actions}=extractActions(raw);
 let finalText=clean;
 if(actions.length){
 const applied=applyActions(actions);
 const confirm=buildConfirmationText(applied);
-finalText = clean ? (clean+"\n"+confirm) : confirm;
+finalText=clean?(clean+"\n"+confirm):confirm;
 aiEl.textContent=finalText;
-} else {
-aiEl.textContent=full;
-finalText=full;
+}else{
+aiEl.textContent=raw;
+finalText=raw;
 }
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
 scrollChat();
 }catch(e){
-clearTimeout(timer);typing.remove();state.history.pop();save("history");
+clearTimeout(timer);typing.remove();if(aiEl)aiEl.remove();state.history.pop();save("history");
 const msg=e.name==="AbortError"?T("err_timeout"):(T("err_req")+e.message);
 showError(msg);
 }
@@ -2232,6 +2474,7 @@ if(activeView==="home")renderHome(false);
 if(activeView==="schedule")renderSchedule(false);
 if(activeView==="kr")renderKR(false);
 if(activeView==="hol")renderHolidays(false);
+if(activeView==="fest")renderFest(false);
 if(activeView==="edit")renderEdit(false);
 if(activeView==="avg")renderAvg(false);
 if(activeView==="calc")renderCalc(false);
@@ -2263,15 +2506,11 @@ const inp=$("#msgInput"); if(!inp) return;
 inp.value=b.dataset.q||""; autoGrow(); send();
 };
 });
-
 if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
-        if (activeView === 'chat') {
-            scrollChat();
-        }
-    });
+window.visualViewport.addEventListener('resize', () => {
+if (activeView === 'chat') scrollChat();
+});
 }
-
 window.addEventListener("resize",applyLayout);
 if("serviceWorker" in navigator){
 window.addEventListener("load",()=>{
@@ -2281,6 +2520,7 @@ navigator.serviceWorker.register("sw.js").catch(()=>{});
 try{
 migrateNames();
 LS.set("schemaVersion", SCHEMA_VERSION);
+applyAcademicHolidays();
 applyLayout(); applyI18n(); setView("home"); tickClock(); setInterval(tickClock,1000);
 }catch(err){
 console.error(err);
