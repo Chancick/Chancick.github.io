@@ -229,6 +229,7 @@ font-weight:500;cursor:pointer;white-space:nowrap}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent}
 .btn.sm{padding:9px 13px;font-size:12.5px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
 nav{position:absolute;left:8px;right:8px;bottom:calc(7px + var(--safe-b));display:flex;gap:3px;padding:5px;
 border-radius:16px;background:rgba(16,16,18,.95);border:1px solid var(--stroke);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-x:auto;scrollbar-width:none}
@@ -401,6 +402,7 @@ color:var(--muted);font-size:13px;cursor:pointer;display:grid;place-items:center
 .ed-day-chips button{border:1px solid var(--stroke);background:var(--panel2);color:var(--muted);border-radius:9px;
 padding:8px 11px;font-size:12.5px;cursor:pointer}
 .ed-day-chips button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.bell-hint{font-size:11px;color:var(--muted);margin:-4px 0 8px;line-height:1.45}
 body.desktop .app{max-width:none;display:grid;grid-template-columns:var(--nav-w) 1fr;
 grid-template-rows:auto 1fr;grid-template-areas:"side head" "side main"}
 body.desktop.nav-collapsed .app{grid-template-columns:var(--nav-w-collapsed) 1fr}
@@ -487,7 +489,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-10";
+const BUILD = "ui-11";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -507,6 +509,7 @@ const SUBJECTS = [
 "Проектная деятельность","Хореография","Экономика","Право","Экология","Черчение"
 ];
 const START_TIME="08:30", LESSON_MIN=45, CLASS_HOUR_MIN=35, BREAK_MIN=10, LONG_BREAK_MIN=20, LONG_BREAK_INDEX=3;
+const MAX_BELLS=10;
 const DEFAULT_SCHEDULE={
 monday:["Классный час","Русский язык","Математика","Английский язык","Литературное чтение","Физическая культура"],
 tuesday:["Русский язык","Математика","Окружающий мир","Изобразительное искусство","Татарский язык"],
@@ -684,9 +687,12 @@ academic_applied:"Система изменена · каникулы обнов
 edit_title:"Изменить расписание",edit_day:"День",edit_add:"Добавить урок",edit_reset:"Сброс дня",
 edit_added:"Урок добавлен",edit_removed:"Урок удалён",edit_reset_done:"День сброшен к стандартному",
 edit_pick_subj:"Выбери предмет",edit_or_custom:"Или впиши свой",
-bells_title:"Расписание звонков",bells_hint:"классный час — 35 мин",bells_tab_mon:"ПН",bells_tab_week:"ВТ-СБ",
+bells_title:"Расписание звонков",bells_hint:"классный час — 35 мин · меняй время и перемены, добавляй уроки кнопкой ниже",
+bells_tab_mon:"ПН",bells_tab_week:"ВТ-СБ",
 lesson_word:"Урок",bell_break:"Перемена",bell_reset:"Сброс звонков",bell_reset_done:"Звонки сброшены",
 bell_saved:"Звонки обновлены",bell_bad_time:"Проверь время: конец должен быть позже начала",
+bell_add:"+ добавить урок",bell_lesson_added:"Урок добавлен в звонки",bell_lesson_removed:"Урок удалён из звонков",
+bell_max:"Максимум 10 уроков",bell_min:"Нужен хотя бы один урок",bell_late:"Урок уже не помещается в этот день",
 home_today_lessons:"Уроки сегодня",home_today_hw:"Домашние задания",home_all_days:"Все дни →",
 home_soon:"СКОРО УРОК",home_now:"ИДЁТ УРОК",home_free:"СВОБОДНО",home_done:"УРОКИ ЗАКОНЧИЛИСЬ",
 home_until:"до начала урока",home_until_end:"до конца урока",home_start:"Первый урок",home_end:"Конец уроков",
@@ -711,7 +717,9 @@ tips:[
 "Кнопка «О» в строке урока открывает модалку оценки.",
 "Чтобы изменить или удалить оценку — нажми на неё в списке внутри модалки.",
 "Д/З показывается прямо под предметом в расписании.",
-"В «Правке» есть расписание звонков: режимы ПН и ВТ-СБ, время уроков и перемены до 6 уроков.",
+"В «Правке» есть расписание звонков: режимы ПН и ВТ-СБ, время уроков и перемены.",
+"Кнопка «+ добавить урок» в звонках добавляет ещё один урок (до 10), крестик — убирает.",
+"Меняешь перемену — все следующие уроки сами сдвигаются, цепочка остаётся ровной.",
 "Классный час в понедельник по стандарту идёт 35 минут (до 9:05), после 3-го урока — большая перемена 20 минут.",
 "Регион определяется автоматически; региональные праздники (Ураза-байрам, День республики и др.) — выходные.",
 "Кнопка 🎤 рядом с полем — голосовой ввод текста.",
@@ -774,9 +782,12 @@ academic_applied:"System changed · breaks updated",academic_now:"Current period
 edit_title:"Edit schedule",edit_day:"Day",edit_add:"Add lesson",edit_reset:"Reset day",
 edit_added:"Lesson added",edit_removed:"Lesson removed",edit_reset_done:"Day reset to default",
 edit_pick_subj:"Pick a subject",edit_or_custom:"Or type your own",
-bells_title:"Bell schedule",bells_hint:"class hour — 35 min",bells_tab_mon:"Mon",bells_tab_week:"Tue–Sat",
+bells_title:"Bell schedule",bells_hint:"class hour — 35 min · edit times and breaks, add lessons with the button below",
+bells_tab_mon:"Mon",bells_tab_week:"Tue–Sat",
 lesson_word:"Lesson",bell_break:"Break",bell_reset:"Reset bells",bell_reset_done:"Bells reset",
 bell_saved:"Bells updated",bell_bad_time:"Check the time: end must be after start",
+bell_add:"+ add lesson",bell_lesson_added:"Lesson added to bells",bell_lesson_removed:"Lesson removed from bells",
+bell_max:"Maximum 10 lessons",bell_min:"At least one lesson is required",bell_late:"The lesson no longer fits into this day",
 home_today_lessons:"Today's lessons",home_today_hw:"Homework",home_all_days:"All days →",
 home_soon:"SOON",home_now:"LESSON IN PROGRESS",home_free:"FREE",home_done:"LESSONS FINISHED",
 home_until:"until start",home_until_end:"until end",home_start:"First lesson",home_end:"Last bell",
@@ -801,7 +812,9 @@ tips:[
 "'G' button in lesson row opens grade modal.",
 "To edit or delete a grade — tap it in the list inside the modal.",
 "Homework is shown right under the subject in the schedule.",
-"In 'Edit' there is a bell schedule: Mon and Tue–Sat modes, lesson times and breaks for up to 6 lessons.",
+"In 'Edit' there is a bell schedule: Mon and Tue–Sat modes, lesson times and breaks.",
+"'+ add lesson' in the bells appends another lesson (up to 10); the cross removes one.",
+"Change a break and all following lessons shift automatically, keeping the chain consistent.",
 "Monday class hour is 35 minutes by default (until 9:05); after the 3rd lesson there is a long 20-minute break.",
 "The region is detected automatically; regional holidays (Uraza Bayram, Republic Day, etc.) are days off.",
 "🎤 button next to the field — voice input.",
@@ -1131,26 +1144,35 @@ function nowSec(){const d=new Date();return d.getHours()*3600+d.getMinutes()*60+
 function validTime(s){return typeof s==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s)}
 function bellsFor(dayKey){return dayKey==="monday"?"monday":"weekday"}
 function getBells(type){
-const src=(state.bells&&typeof state.bells==="object"&&Array.isArray(state.bells[type]))?state.bells[type]:[];
-return DEFAULT_BELLS[type].map((d,i)=>{
-const x=src[i]||{};
-let start=validTime(x.start)?x.start:d.start;
-let end=validTime(x.end)?x.end:d.end;
+const def=DEFAULT_BELLS[type];
+const stored=(state.bells&&typeof state.bells==="object"&&Array.isArray(state.bells[type])&&state.bells[type].length)?state.bells[type]:null;
+const base=stored||def;
+return base.slice(0,MAX_BELLS).map((x,i)=>{
+const d=def[Math.min(i,def.length-1)];
+const src=x||{};
+let start=validTime(src.start)?src.start:d.start;
+let end=validTime(src.end)?src.end:d.end;
 if(hhmmToMin(end)<=hhmmToMin(start)){start=d.start;end=d.end;}
-let br=parseInt(x.break,10);
+let br=parseInt(src.break,10);
 if(!Number.isFinite(br)) br=d.break;
 br=Math.max(0,Math.min(60,br));
 return {start,end,break:br};
 });
 }
+function storeBells(type,arr){
+if(!state.bells||typeof state.bells!=="object") state.bells={};
+state.bells[type]=arr;
+save("bells");
+}
 function shiftBells(arr,fromIdx,delta){
-for(let j=fromIdx;j<arr.length;j++){
+for(let j=Math.max(0,fromIdx);j<arr.length;j++){
 arr[j].start=minToHhmm(clampMin(hhmmToMin(arr[j].start)+delta));
 arr[j].end=minToHhmm(clampMin(hhmmToMin(arr[j].end)+delta));
 }
 }
 function applyBellEdit(type,i,field,value){
 const arr=getBells(type);
+if(!arr[i]) return false;
 if(field==="start"){
 if(!validTime(value)) return false;
 const ns=hhmmToMin(value);
@@ -1172,9 +1194,40 @@ const delta=v-arr[i].break;
 arr[i].break=v;
 shiftBells(arr,i+1,delta);
 }
-if(!state.bells||typeof state.bells!=="object") state.bells={};
-state.bells[type]=arr;
-save("bells");
+storeBells(type,arr);
+return true;
+}
+function addBellLesson(type){
+const arr=getBells(type);
+if(arr.length>=MAX_BELLS) return "max";
+const last=arr[arr.length-1];
+if(!last.break) last.break=BREAK_MIN;
+const start=hhmmToMin(last.end)+last.break;
+if(start+LESSON_MIN>1439) return "late";
+arr.push({start:minToHhmm(start),end:minToHhmm(start+LESSON_MIN),break:0});
+storeBells(type,arr);
+return "ok";
+}
+function removeBellLesson(type,i){
+const arr=getBells(type);
+if(arr.length<=1) return false;
+if(!arr[i]) return false;
+const removedStart=arr[i].start;
+arr.splice(i,1);
+if(i===0){
+const d=hhmmToMin(arr[0].end)-hhmmToMin(arr[0].start);
+arr[0].start=removedStart;
+arr[0].end=minToHhmm(clampMin(hhmmToMin(removedStart)+d));
+}
+for(let j=Math.max(1,i);j<arr.length;j++){
+const prev=arr[j-1];
+const d=hhmmToMin(arr[j].end)-hhmmToMin(arr[j].start);
+const s=clampMin(hhmmToMin(prev.end)+prev.break);
+arr[j].start=minToHhmm(s);
+arr[j].end=minToHhmm(clampMin(s+d));
+}
+arr[arr.length-1].break=0;
+storeBells(type,arr);
 return true;
 }
 function buildDay(dayKey){
@@ -2101,12 +2154,14 @@ ${SUBJECTS.map(s=>`<button data-pick="${esc(s)}">${esc(s)}</button>`).join("")}
 </div></div>`;
 const bType=bellTab;
 const bells=getBells(bType);
+const canAdd=bells.length<MAX_BELLS;
 let bellsHtml=`<div class="card ${animate?'enter':''}">
-<h2>${T("bells_title")}<span class="r">${T("bells_hint")}</span></h2>
-<div class="seg" id="bellTabs" style="margin-bottom:10px">
+<h2>${T("bells_title")}<span class="r">${bells.length} / ${MAX_BELLS} ${T("lessons")}</span></h2>
+<div class="seg" id="bellTabs" style="margin-bottom:8px">
 <button data-btab="monday" class="${bType==='monday'?'on':''}">${T("bells_tab_mon")}</button>
 <button data-btab="weekday" class="${bType==='weekday'?'on':''}">${T("bells_tab_week")}</button>
-</div>`;
+</div>
+<div class="bell-hint">${T("bells_hint")}</div>`;
 bells.forEach((b,i)=>{
 const dur=hhmmToMin(b.end)-hhmmToMin(b.start);
 bellsHtml+=`<div class="ed-row" style="animation-delay:${i*25}ms">
@@ -2115,6 +2170,7 @@ bellsHtml+=`<div class="ed-row" style="animation-delay:${i*25}ms">
 <input type="time" class="inp bell-start" data-bell="${i}" value="${b.start}" style="width:auto;margin-bottom:0;padding:7px 8px;font-size:12.5px">
 <span style="color:var(--muted)">–</span>
 <input type="time" class="inp bell-end" data-bell="${i}" value="${b.end}" style="width:auto;margin-bottom:0;padding:7px 8px;font-size:12.5px">
+<button class="ed-btn del bell-rm" data-bell="${i}" title="${T("edit_removed")}" ${bells.length<=1?"disabled":""}>✕</button>
 </div>`;
 if(i<bells.length-1){
 bellsHtml+=`<div class="break ${b.break>=LONG_BREAK_MIN?'long':''}" style="margin:2px 0 6px 34px">${T("bell_break")}
@@ -2122,7 +2178,10 @@ bellsHtml+=`<div class="break ${b.break>=LONG_BREAK_MIN?'long':''}" style="margi
 ${T("min")}</div>`;
 }
 });
-bellsHtml+=`<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="resetBells" style="flex:1">${T("bell_reset")}</button></div></div>`;
+bellsHtml+=`<div class="row" style="margin-top:10px">
+<button class="btn sm primary" id="addBellLesson" style="flex:1" ${canAdd?"":"disabled"}>${T("bell_add")}</button>
+<button class="btn sm ghost" id="resetBells">${T("bell_reset")}</button>
+</div></div>`;
 html+=bellsHtml;
 el.innerHTML=html;
 if(animate) el.classList.add("view-enter");
@@ -2182,6 +2241,19 @@ const i=Number(inp.dataset.bell);
 if(applyBellEdit(bType,i,"break",inp.value)){renderEdit(false);toast(T("bell_saved"));}
 else{toast(T("bell_bad_time"));renderEdit(false);}
 });
+el.querySelectorAll(".bell-rm").forEach(b=>b.onclick=()=>{
+if(b.disabled) return;
+const i=Number(b.dataset.bell);
+if(removeBellLesson(bType,i)){renderEdit(false);toast(T("bell_lesson_removed"));}
+else{toast(T("bell_min"));}
+});
+const addBellBtn=el.querySelector("#addBellLesson");
+if(addBellBtn) addBellBtn.onclick=()=>{
+const res=addBellLesson(bType);
+if(res==="ok"){renderEdit(false);toast(T("bell_lesson_added"));}
+else if(res==="max"){toast(T("bell_max"));}
+else{toast(T("bell_late"));}
+};
 const rb=el.querySelector("#resetBells");
 if(rb) rb.onclick=()=>{
 if(state.bells&&typeof state.bells==="object"){
@@ -2594,7 +2666,7 @@ REGION (republic/region of the student${state.region==="auto"?", auto-detected":
 REGIONAL HOLIDAYS (official regional days off, no lessons, treat like public holidays): ${regHols}. Lunar-calendar feasts may shift by ±1 day.
 UPCOMING FESTIVALS: ${festLines}
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
-BELL TIMES (Mon: ${fmtB(bm)} | Tue–Sat: ${fmtB(bw)}). Monday 1st lesson is the class hour, 35 min by default (ends 09:05); after the 3rd lesson there is a long 20-min break.
+BELL TIMES (Mon: ${fmtB(bm)} | Tue–Sat: ${fmtB(bw)}). Monday 1st lesson is the class hour, 35 min by default (ends 09:05); after the 3rd lesson there is a long 20-min break. Bell slots can be added or removed by the user (up to ${MAX_BELLS}).
 SCHEDULE (current):
 ${dayLines}
 HOMEWORK (last 60 days):
