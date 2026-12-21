@@ -500,6 +500,8 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <button data-q="/help">/help</button>
 </div>
 <div class="composer">
+<button class="voice-btn" id="chatAttach" title="Прикрепить фото">📎</button>
+<input type="file" id="chatImageFile" accept="image/*" style="display:none">
 <button class="voice-btn" id="chatVoice" title="Голосовой ввод">🎤</button>
 <textarea id="msgInput" rows="1" placeholder="…"></textarea>
 <button class="send" id="sendBtn">↑</button>
@@ -527,15 +529,24 @@ const SCHEMA_VERSION = 2;
 const BUILD = "final";
 const APP_ICON_FILE = "icon.ico";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
-const TEXT_MODEL = "am/free";
-const MODEL_CHAIN = [
+const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+// Свой прокси к Gemini (можно с {model} в URL). Пусто = ходим напрямую в Google.
+const GEMINI_PROXY_URL = "";
+// Вставь бесплатный ключ из Google AI Studio. Пока пусто — работает старый прокси-фолбэк.
+const GEMINI_API_KEY = "";
+const GEMINI_STRONG = "gemini-2.5-flash";
+const GEMINI_WEAK = "gemini-2.5-flash-lite";
+const GEMINI_FALLBACK = "gemini-2.0-flash";
+const TEXT_MODEL = GEMINI_WEAK;
+const MODEL_CHAIN = [GEMINI_STRONG, GEMINI_WEAK, GEMINI_FALLBACK];
+const LEGACY_MODEL_CHAIN = [
 "am/free",
 "am/nemotron-3.5-lightning-30b-a3b",
 "am/laguna-xs-2.1",
 "am/nemotron-3-nano-omni-30b-a3b-reasoning"
 ];
-const API_TIMEOUT = 60000;
-const MODEL_TIMEOUT = 20000;
+const API_TIMEOUT = 90000;
+const MODEL_TIMEOUT = 30000;
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
 "Изобразительное искусство","Музыка","Технология","Физическая культура","Основы религиозных культур",
@@ -1767,7 +1778,7 @@ toast(T("hw_added"));
 });
 });
 if(focusSubj && focusDate){
-const again=el.querySelector(`.hw-inp[data-subj="${CSS.escape(focusSubj)}"][data-date="${focusDate}"]`);
+const again=el.querySelector(`.hw-inp[data-subj="${CSS.escape(focusSubj)}"][data-date="${CSS.escape(focusDate)}"]`);
 if(again){ again.focus(); again.scrollIntoView({block:"nearest"}); }
 }
 const gb=el.querySelector("#goBells");
@@ -1860,6 +1871,34 @@ toast("Чат очищен");
 return true;
 }
 return false;
+}
+let pendingImage=null;
+const chatAttach=$("#chatAttach"), chatImageFile=$("#chatImageFile");
+if(chatAttach&&chatImageFile){
+chatAttach.onclick=()=>{
+if(pendingImage){
+pendingImage=null;
+chatAttach.textContent="📎";
+toast("Фото убрано");
+}else{
+chatImageFile.click();
+}
+};
+chatImageFile.onchange=()=>{
+const f=chatImageFile.files&&chatImageFile.files[0];
+chatImageFile.value="";
+if(!f) return;
+if(!f.type.startsWith("image/")){toast("Можно прикрепить только фото");return;}
+if(f.size>4*1024*1024){toast("Фото слишком большое (до 4 МБ)");return;}
+const reader=new FileReader();
+reader.onload=()=>{
+const dataUrl=String(reader.result||"");
+pendingImage={mime:f.type,data:dataUrl.split(",")[1]||"",name:f.name};
+chatAttach.textContent="✅";
+toast("Фото прикреплено 📷");
+};
+reader.readAsDataURL(f);
+};
 }
 const chatVoice=$("#chatVoice");
 if(chatVoice){
@@ -2721,6 +2760,7 @@ BREAKS (каникулы):
 ${holLines}
 ABSENCES (Н):
 ${absLines}
+INTERNET: you may have a Google Search tool available. Use it for fresh facts, news, or anything outside the diary data; cite briefly what you found. If the user attached a photo, look at it carefully and answer about it.
 IMPORTANT — ACTIONS FORMAT:
 Return actions as a JSON object with key "actions" (array). You MAY wrap it in a code block with triple backticks (\`\`\`json ... \`\`\`) OR return it without backticks — the app will detect and apply both.
 Example (with backticks):
@@ -2918,13 +2958,68 @@ return applied;
 function showError(text){const box=$("#msgs");const el=document.createElement("div");el.className="msg err";el.textContent=text;box.appendChild(el);scrollChat()}
 function modelOrder(){
 const good=LS.get("goodModel",null);
-const arr=MODEL_CHAIN.slice();
+const arr=LEGACY_MODEL_CHAIN.slice();
 if(good&&arr.includes(good)){arr.splice(arr.indexOf(good),1);arr.unshift(good);}
 return arr;
 }
+function hasGeminiAccess(){
+const hasProxy=!!(GEMINI_PROXY_URL&&String(GEMINI_PROXY_URL).trim());
+const hasKey=!!(GEMINI_API_KEY&&String(GEMINI_API_KEY).trim()&&!String(GEMINI_API_KEY).includes("ВСТАВЬ"));
+return hasProxy||hasKey;
+}
+function geminiEndpoint(model){
+if(GEMINI_PROXY_URL&&String(GEMINI_PROXY_URL).trim())return String(GEMINI_PROXY_URL).split("{model}").join(model);
+return `${GEMINI_BASE_URL}/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+}
+function classifyRequest(text){
+const t=String(text||"").toLowerCase();
+const simple=["/help","/hw","/tomorrow","/avg","/clear","/дз","/балл","что завтра","что задано","средний балл","добавь дз"];
+if(simple.some(x=>t.includes(x)))return "simple";
+if(pendingImage)return "complex";
+const complexWords=["почему","объясни","сравни","реши","план","составь","придумай","проанализируй","таблиц","конспект","подробно","сложн","переведи","докажи","расскажи"];
+if(t.length>180||complexWords.some(w=>t.includes(w)))return "complex";
+return "medium";
+}
+function geminiContents(messages,image){
+const contents=[];
+messages.forEach((m,idx)=>{
+if(m.role==="system")return;
+const parts=[];
+if(String(m.content||"").trim())parts.push({text:String(m.content)});
+if(image&&m.role==="user"&&idx===messages.length-1)parts.push({inline_data:{mime_type:image.mime,data:image.data}});
+if(!parts.length)parts.push({text:" "});
+contents.push({role:m.role==="assistant"?"model":"user",parts});
+});
+while(contents.length&&contents[0].role!=="user")contents.shift();
+if(!contents.length)contents.push({role:"user",parts:[{text:" "}]});
+return contents;
+}
+async function callGemini(model,systemText,contents,useSearch,timeoutMs){
+const controller=new AbortController();
+const timer=setTimeout(()=>controller.abort(),Math.max(2000,timeoutMs));
+try{
+const body={model,system_instruction:{parts:[{text:String(systemText||"")}]},contents,generation_config:{temperature:0.4,max_output_tokens:2048}};
+if(useSearch)body.tools=[{google_search:{}}];
+const resp=await fetch(geminiEndpoint(model),{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify(body),signal:controller.signal});
+if(!resp.ok){const t=await resp.text().catch(()=> "");const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,200):""}`);e.status=resp.status;throw e;}
+const data=await resp.json();
+const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+const text=parts.map(p=>p.text||"").join("");
+return {text,think:""};
+}finally{clearTimeout(timer);}
+}
+async function callGeminiSafe(model,systemText,contents,useSearch,timeoutMs){
+try{return await callGemini(model,systemText,contents,useSearch,timeoutMs);}
+catch(e){
+if(useSearch&&(e.status===400||e.status===404||e.status===422))return await callGemini(model,systemText,contents,false,timeoutMs);
+throw e;
+}
+}
 async function askAI(userText){
 const box=$("#msgs");
-state.history.push({role:"user",content:userText});save("history");renderChat();
+const image=pendingImage;
+const historyText=image?`${userText} [фото]`:userText;
+state.history.push({role:"user",content:historyText});save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";
 typing.innerHTML='<i></i><i></i><i></i><span class="think-label"></span>';
 box.appendChild(typing);scrollChat();
@@ -2942,14 +3037,33 @@ const thinkTimer=setInterval(updateThinkLabel,1000);
 const stopThinking=()=>{clearInterval(thinkTimer);typing.remove()};
 const sys=buildSystemPrompt();
 const hist=state.history.slice(-8).map(m=>({role:m.role,content:m.content}));
-const fullMsgs=[{role:"system",content:sys},...hist];
 const deadline=Date.now()+API_TIMEOUT;
+const remain=()=>Math.max(2000,deadline-Date.now());
 let aiEl=null;
+const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
+try{
+aiEl=document.createElement("div");aiEl.className="msg ai";aiEl.style.display="none";box.appendChild(aiEl);
+let out=null,lastErr=null;
+if(hasGeminiAccess()){
+const contents=geminiContents(hist,image);
+const complexity=classifyRequest(userText);
+const order=complexity==="complex"?[GEMINI_STRONG,GEMINI_WEAK,GEMINI_FALLBACK]:[GEMINI_WEAK,GEMINI_STRONG,GEMINI_FALLBACK];
+let attempt=0;
+for(const model of order){
+if(Date.now()>=deadline)break;
+attempt++;
+if(attempt>1)setThinkStatus(T("thinking_switch"));
+try{
+const o=await callGeminiSafe(model,sys,contents,true,Math.min(MODEL_TIMEOUT,remain()));
+if(usable(o)){out=o;LS.set("goodModel",model);break;}
+}catch(e){lastErr=e;}
+}
+}else{
 const call=async(model,messages)=>{
-const remain=deadline-Date.now();
-if(remain<=1500){const e=new Error("time budget exhausted");e.budget=true;throw e;}
+const remainMs=deadline-Date.now();
+if(remainMs<=1500){const e=new Error("time budget exhausted");e.budget=true;throw e;}
 const controller=new AbortController();
-const timer=setTimeout(()=>controller.abort(),Math.min(MODEL_TIMEOUT,remain));
+const timer=setTimeout(()=>controller.abort(),Math.min(MODEL_TIMEOUT,remainMs));
 try{
 const resp=await fetch(API_URL,{
 method:"POST",
@@ -2990,10 +3104,19 @@ aiEl.textContent=text||think;scrollChat();
 return {text,think};
 }finally{clearTimeout(timer);}
 };
-const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
-try{
-aiEl=document.createElement("div");aiEl.className="msg ai";aiEl.style.display="none";box.appendChild(aiEl);
-let out=null,lastErr=null,attempt=0;
+const fullMsgs=[{role:"system",content:sys},...hist.map(m=>({role:m.role,content:m.content}))];
+if(image){
+for(let i=fullMsgs.length-1;i>=0;i--){
+if(fullMsgs[i].role==="user"){
+fullMsgs[i]={role:"user",content:[
+{type:"text",text:String(fullMsgs[i].content||" ")},
+{type:"image_url",image_url:{url:"data:"+image.mime+";base64,"+image.data}}
+]};
+break;
+}
+}
+}
+let attempt=0;
 for(const model of modelOrder()){
 if(Date.now()>=deadline)break;
 attempt++;
@@ -3018,6 +3141,7 @@ if(usable(o)){out=o;LS.set("goodModel",model);break;}
 aiEl.textContent="";
 }catch(e){
 lastErr=e;aiEl.textContent="";
+}
 }
 }
 }
@@ -3185,10 +3309,16 @@ msgInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preve
 sendBtn.onclick=send;
 let sending=false;
 async function send(){
-const text=msgInput.value.trim(); if(!text||sending)return;
-if(handleSlashCommand(text)){ msgInput.value=""; autoGrow(); return; }
+let text=msgInput.value.trim();
+if(!text&&pendingImage)text="Что на этом фото?";
+if(!text||sending)return;
+if(!pendingImage&&handleSlashCommand(text)){ msgInput.value=""; autoGrow(); return; }
 sending=true;sendBtn.disabled=true;msgInput.value="";autoGrow();
-try{await askAI(text)}finally{sending=false;sendBtn.disabled=false}
+try{await askAI(text)}finally{
+sending=false;sendBtn.disabled=false;
+pendingImage=null;
+const ab=$("#chatAttach");if(ab)ab.textContent="📎";
+}
 }
 document.querySelectorAll(".quick-chips button").forEach(b=>{
 b.onclick=()=>{
