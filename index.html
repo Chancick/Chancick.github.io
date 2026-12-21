@@ -466,6 +466,23 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 .msg.ai .caret{animation:none;opacity:1}
 .bell-new{animation:none}
 }
+.chat-wrap{position:relative}
+.attach-row{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 0}
+.attach-row:empty{display:none}
+.attach-chip{position:relative;width:54px;height:54px;border-radius:9px;overflow:hidden;
+border:1px solid var(--stroke2);background:var(--panel2);animation:msgIn .24s var(--ease2) both;flex:0 0 auto}
+.attach-chip img{width:100%;height:100%;object-fit:cover;display:block}
+.attach-chip button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:0;
+background:rgba(10,10,11,.82);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.attach-chip button:hover{background:var(--bad)}
+.voice-btn.on{border-color:var(--accent);color:#fff;background:rgba(255,79,216,.22);box-shadow:0 0 12px rgba(255,79,216,.25)}
+.drop-hint{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:rgba(10,10,11,.88);
+border:2px dashed var(--accent);border-radius:14px;backdrop-filter:blur(4px);pointer-events:none}
+.drop-hint.on{display:grid;animation:viewIn .2s var(--ease2) both}
+.drop-hint div{text-align:center;color:var(--accent);font-weight:700;font-size:14px}
+.drop-hint span{display:block;font-size:36px;margin-bottom:6px}
+.msg.ai .src{display:block;margin-top:7px;padding-top:6px;border-top:1px solid var(--stroke);
+font-size:10.5px;color:var(--muted2);letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -491,17 +508,20 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <main id="view-calc" class="hidden"></main>
 <main id="view-chat" class="hidden" style="display:none">
 <div class="chat-wrap">
+<div class="drop-hint" id="dropHint"><div><span>📷</span>Отпусти фото — прочитаю Д/З</div></div>
 <div class="msgs" id="msgs"></div>
 <div class="quick-chips">
 <button data-q="Что завтра?">Что завтра?</button>
 <button data-q="Что мне задано?">Что задано?</button>
 <button data-q="Какой у меня средний балл?">Средний балл?</button>
-<button data-q="Добавь ДЗ по математике">Добавь ДЗ</button>
+<button id="chipPhoto">📷 Д/З с фото</button>
 <button data-q="/help">/help</button>
 </div>
+<div class="attach-row" id="attachRow"></div>
 <div class="composer">
 <button class="voice-btn" id="chatAttach" title="Прикрепить фото">📎</button>
-<input type="file" id="chatImageFile" accept="image/*" style="display:none">
+<input type="file" id="chatImageFile" accept="image/*" multiple style="display:none">
+<button class="voice-btn" id="chatWeb" title="Искать в интернете">🌐</button>
 <button class="voice-btn" id="chatVoice" title="Голосовой ввод">🎤</button>
 <textarea id="msgInput" rows="1" placeholder="…"></textarea>
 <button class="send" id="sendBtn">↑</button>
@@ -526,27 +546,30 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "final";
+const BUILD = "vision-web";
 const APP_ICON_FILE = "icon.ico";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
-const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
-// Свой прокси к Gemini (можно с {model} в URL). Пусто = ходим напрямую в Google.
-const GEMINI_PROXY_URL = "";
-// Вставь бесплатный ключ из Google AI Studio. Пока пусто — работает старый прокси-фолбэк.
-const GEMINI_API_KEY = "";
-const GEMINI_STRONG = "gemini-2.5-flash";
-const GEMINI_WEAK = "gemini-2.5-flash-lite";
-const GEMINI_FALLBACK = "gemini-2.0-flash";
+const GEMINI_STRONG   = "gemini-3.6-flash";
+const GEMINI_WEAK     = "gemini-3.5-flash-lite";
+const GEMINI_FALLBACK = "gemini-3.1-flash-lite";
 const TEXT_MODEL = GEMINI_WEAK;
-const MODEL_CHAIN = [GEMINI_STRONG, GEMINI_WEAK, GEMINI_FALLBACK];
-const LEGACY_MODEL_CHAIN = [
-"am/free",
-"am/nemotron-3.5-lightning-30b-a3b",
-"am/laguna-xs-2.1",
-"am/nemotron-3-nano-omni-30b-a3b-reasoning"
+const MODEL_CHAIN = [
+"gemini-flash-latest",
+"gemini-flash-lite-latest",
+"gemini-3.8-flash",
+"gemini-3.6-flash",
+"gemini-3.5-flash",
+"gemini-3.5-flash-lite",
+"gemini-3.1-flash-lite",
+"gemini-3.1-flash-lite-preview",
+"gemini-4-hydrogen",
+"gemini-2.5-flash",
+"gemini-2.5-flash-lite"
 ];
-const API_TIMEOUT = 90000;
-const MODEL_TIMEOUT = 30000;
+const API_TIMEOUT = 95000;
+const MODEL_TIMEOUT = 45000;
+const AI_CACHE_TTL = 600000;
+const AI_CACHE_KEY = "aiCache";
 const SUBJECTS = [
 "Классный час","Русский язык","Математика","Окружающий мир","Литературное чтение","Иностранный язык",
 "Изобразительное искусство","Музыка","Технология","Физическая культура","Основы религиозных культур",
@@ -706,12 +729,12 @@ exported:"Экспортировано",imported:"Импортировано",im
 week_progress:"Выполнено за неделю",
 prompt_title:"Промт ИИ (характер)",prompt_hint:"Напиши, каким должен быть ИИ. Данные дневника всё равно передаются.",
 prompt_reset:"Сбросить промт",prompt_reset_done:"Промт сброшен",prompt_saved:"Промт сохранён",prompt_default:"По умолчанию",
-chat_intro:"Привет! 👋 Я ИИ-помощник по дневнику 😊 Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З, посмотреть фото 📎. Команды: /help",
-chat_placeholder:"Спроси про ДЗ или расписание… (/help)",
+chat_intro:"Привет! 👋 Я ИИ-помощник по дневнику 😊 Кинь фото доски или учебника — прочитаю Д/З и запишу сам 📷 Могу поискать в интернете 🌐, решить задачу, подсказать балл. Команды: /help",
+chat_placeholder:"Спроси или кинь фото Д/З… (/help)",
 err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",
 err_timeout:"ИИ задумался слишком долго — я остановил ожидание. Попробуй ещё раз 🙂",
 err_provider:"ИИ-провайдер сейчас отклоняет запросы. Я перебрал все бесплатные модели — ни одна не ответила. Подожди минуту и попробуй снова 🙏",
-thinking:"Думаю…",thinking_switch:"Пробую другую модель…",thinking_slow:"Ещё немного, ищу ответ…",secs_short:"с",
+thinking:"Думаю…",thinking_switch:"Пробую другую модель…",thinking_slow:"Ещё немного, ищу ответ…",thinking_photo:"Смотрю фото…",thinking_web:"Ищу в интернете…",secs_short:"с",
 comment:"Комментарий",plus:"+",minus:"−",neutral:"0",collapse:"Свернуть",expand:"Развернуть",
 sign_hint:"Знак — только похвала или замечание, на средний балл не влияет",
 kr_title:"Контрольные работы",kr_add:"+ добавить КР",kr_empty:"Контрольных пока нет",
@@ -751,30 +774,29 @@ home_h:"ч",home_m:"м",
 voice:"Голос",voice_unsupported:"Голосовой ввод недоступен в этом браузере",
 voice_denied:"Микрофон недоступен",voice_listening:"Слушаю…",
 grade_mark_short:"О",
-cmd_help:"Команды: /help — справка, /hw — что задано, /tomorrow — что завтра, /avg — средний балл, /clear — очистить чат",
+cmd_help:"Команды: /help — справка, /hw — что задано, /tomorrow — что завтра, /avg — средний балл, /web — поиск в интернете, /clear — очистить чат. Фото можно кинуть перетаскиванием или Ctrl+V.",
 months:["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],
 months_nom:["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"],
 months_short:["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"],
 avg_title:"Средний балл",avg_all:"По всем предметам",avg_subjects:"По предметам",
 avg_none:"Оценок пока нет",avg_marks:"оценок",calc_title:"Калькулятор",tips_title:"Подсказки",
 tips:[
+"Кинь фото доски, дневника или учебника прямо в чат — ИИ прочитает Д/З и запишет его сам.",
+"Фото можно перетащить мышкой в окно чата или вставить из буфера через Ctrl+V.",
+"Кнопка 🌐 включает поиск в интернете: новости, погода, факты — ИИ сходит в сеть и ответит.",
+"Сложные вопросы уходят на сильную модель, простые — на быструю. Если одна занята, отвечает другая.",
+"«Что завтра?», «Что задано?», «Средний балл?» answered мгновенно и без расхода запросов.",
 "Расписание звонков — в разделе «Правка», самая первая карточка. Режимы: ПН и ВТ-СБ.",
 "«+ добавить звонок» ставит следующий обычный урок 45 минут, перед ним перемена 10 минут.",
 "Крестик справа от звонка удаляет его — следующие уроки подтягиваются автоматически.",
-"Меняешь время или перемену — вся цепочка уроков сдвигается сама, без наложений.",
 "Классный час в понедельник идёт 35 минут (до 9:05), после 3-го урока большая перемена 20 минут.",
-"Приложение держит вертикальную ориентацию: поворот телефона не переворачивает дневник.",
 "Средний балл считается сам: сумма всех оценок делится на их количество.",
 "Знаки «+» и «−» — это похвала или замечание. На средний балл они не влияют.",
 "Контрольные работы (КР) учитываются в среднем так же, как обычные оценки.",
 "Кнопка «О» в строке урока открывает модалку оценки, «Н» ставит пропуск.",
-"Д/З показывается прямо под предметом в расписании, кнопка 🎤 — голосовой ввод.",
-"Кнопка 📎 в чате прикрепляет фото — ИИ его видит и отвечает по нему.",
 "Регион определяется автоматически; региональные праздники — выходные.",
 "На каникулы, выходные, праздники и прошлые дни КР ставить нельзя.",
-"В настройках выбери систему обучения: четверти или триместры — каникулы проставятся сами.",
 "В календаре: красная точка — КР, зелёная — Д/З, жёлтая — каникулы, розовая — праздник.",
-"В чате есть команды: /help, /hw, /tomorrow, /avg, /clear.",
 "На ПК левую панель можно свернуть стрелкой ‹."
 ] },
 en:{app_title:"Diary",nav_home:"Home",nav_schedule:"Schedule",nav_kr:"Tests",nav_hol:"Breaks",nav_fest:"Festivals",nav_edit:"Edit",nav_avg:"Grade",nav_calc:"Calc",nav_chat:"AI",
@@ -796,12 +818,12 @@ exported:"Exported",imported:"Imported",import_err:"Import error",
 week_progress:"Done this week",
 prompt_title:"AI prompt (persona)",prompt_hint:"Write how the AI should behave. Diary data is still passed.",
 prompt_reset:"Reset prompt",prompt_reset_done:"Prompt reset",prompt_saved:"Prompt saved",prompt_default:"Default",
-chat_intro:"Hi! 👋 I'm your diary AI assistant 😊 I can check the schedule, average grade, add or delete homework, and look at photos 📎. Commands: /help",
-chat_placeholder:"Ask about homework or schedule… (/help)",
+chat_intro:"Hi! 👋 I'm your diary AI assistant 😊 Drop a photo of the board or textbook — I'll read the homework and save it 📷 I can search the web 🌐, solve problems and check your average. Commands: /help",
+chat_placeholder:"Ask or drop a homework photo… (/help)",
 err_req:"Request error: ",err_empty:"Empty response from server",
 err_timeout:"The AI thought for too long — I stopped waiting. Please try again 🙂",
 err_provider:"The AI provider is rejecting requests right now. I tried every free model and none answered. Wait a minute and try again 🙏",
-thinking:"Thinking…",thinking_switch:"Trying another model…",thinking_slow:"Still on it, almost there…",secs_short:"s",
+thinking:"Thinking…",thinking_switch:"Trying another model…",thinking_slow:"Still on it, almost there…",thinking_photo:"Looking at the photo…",thinking_web:"Searching the web…",secs_short:"s",
 comment:"Comment",plus:"+",minus:"−",neutral:"0",collapse:"Collapse",expand:"Expand",
 sign_hint:"The sign is praise or a remark only — it does not affect the average",
 kr_title:"Tests",kr_add:"+ add test",kr_empty:"No tests yet",
@@ -841,30 +863,29 @@ home_h:"h",home_m:"m",
 voice:"Voice",voice_unsupported:"Voice input is not supported in this browser",
 voice_denied:"Microphone unavailable",voice_listening:"Listening…",
 grade_mark_short:"G",
-cmd_help:"Commands: /help — help, /hw — homework, /tomorrow — tomorrow, /avg — average grade, /clear — clear chat",
+cmd_help:"Commands: /help, /hw, /tomorrow, /avg, /web — web search, /clear. Drop a photo into the chat or paste it with Ctrl+V.",
 months:["January","February","March","April","May","June","July","August","September","October","November","December"],
 months_nom:["January","February","March","April","May","June","July","August","September","October","November","December"],
 months_short:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
 avg_title:"Average grade",avg_all:"Across all subjects",avg_subjects:"By subject",
 avg_none:"No grades yet",avg_marks:"grades",calc_title:"Calculator",tips_title:"Tips",
 tips:[
+"Drop a photo of the board, diary or textbook into the chat — the AI reads the homework and saves it.",
+"Drag a photo into the chat window or paste it from the clipboard with Ctrl+V.",
+"The 🌐 button forces a web search: news, weather, facts — the AI goes online and answers.",
+"Hard questions go to the strong model, simple ones to the fast model. If one is busy, another answers.",
+"'What's tomorrow?', 'Homework?', 'Average?' are answered instantly with zero API requests.",
 "The bell schedule lives in 'Edit' — it is the very first card. Modes: Mon and Tue–Sat.",
 "'+ add bell' appends the next regular 45-minute lesson with a 10-minute break before it.",
 "The cross next to a bell removes it — the following lessons pull up automatically.",
-"Change a time or a break and the whole chain shifts itself, with no overlaps.",
 "Monday class hour runs 35 minutes (until 9:05); after the 3rd lesson there is a long 20-minute break.",
-"The app keeps portrait orientation: rotating the phone never flips the diary.",
 "Average is calculated automatically: sum of all grades / count.",
 "'+' and '−' are praise or a remark only — they do not affect the average.",
 "Tests count in the average the same as regular grades.",
 "'G' opens the grade modal, 'A' marks an absence.",
-"Homework is shown right under the subject; 🎤 is voice input.",
-"The 📎 button in chat attaches a photo — the AI sees it and answers about it.",
 "The region is detected automatically; regional holidays are days off.",
 "Cannot create tests in the past, on weekends, holidays or during breaks.",
-"In settings pick quarters or trimesters — breaks are added automatically.",
 "Calendar: red dot — test, green — homework, yellow — break, pink — festival.",
-"Chat commands: /help, /hw, /tomorrow, /avg, /clear.",
 "On PC the left panel can be collapsed with ‹."
 ] }
 };
@@ -1867,6 +1888,7 @@ if(name==="help"||name==="помощь"||name==="?"){ showError(T("cmd_help")); 
 if(name==="hw"||name==="дз"||name==="задано"){ askAI("Что мне задано?"); return true; }
 if(name==="tomorrow"||name==="завтра"){ askAI("Что завтра?"); return true; }
 if(name==="avg"||name==="балл"){ askAI("Какой у меня средний балл?"); return true; }
+if(name==="web"||name==="инет"){ toggleWeb(true); return true; }
 if(name==="clear"||name==="очистить"){
 state.history=[]; save("history"); renderChat();
 toast("Чат очищен");
@@ -1874,34 +1896,75 @@ return true;
 }
 return false;
 }
-let pendingImage=null;
-const chatAttach=$("#chatAttach"), chatImageFile=$("#chatImageFile");
-if(chatAttach&&chatImageFile){
-chatAttach.onclick=()=>{
-if(pendingImage){
-pendingImage=null;
-chatAttach.textContent="📎";
-toast("Фото убрано");
-}else{
-chatImageFile.click();
+let pendingImages=[];
+let webForce=false;
+let aiWebHint=false;
+const attachRow=$("#attachRow"), chatAttach=$("#chatAttach"), chatImageFile=$("#chatImageFile"),
+      chatWeb=$("#chatWeb"), dropHint=$("#dropHint"), chatWrap=document.querySelector(".chat-wrap");
+const MAX_IMG=4, MAX_IMG_BYTES=4*1024*1024;
+function renderAttach(){
+attachRow.innerHTML=pendingImages.map((im,i)=>
+`<div class="attach-chip"><img src="data:${im.mime};base64,${im.data}" alt="фото ${i+1}"><button data-rmimg="${i}" title="Убрать">✕</button></div>`).join("");
+attachRow.querySelectorAll("[data-rmimg]").forEach(b=>b.onclick=()=>{
+pendingImages.splice(Number(b.dataset.rmimg),1);renderAttach();toast("Фото убрано");
+});
+chatAttach.classList.toggle("on",pendingImages.length>0);
 }
-};
-chatImageFile.onchange=()=>{
-const f=chatImageFile.files&&chatImageFile.files[0];
-chatImageFile.value="";
-if(!f) return;
-if(!f.type.startsWith("image/")){toast("Можно прикрепить только фото");return;}
-if(f.size>4*1024*1024){toast("Фото слишком большое (до 4 МБ)");return;}
-const reader=new FileReader();
-reader.onload=()=>{
-const dataUrl=String(reader.result||"");
-pendingImage={mime:f.type,data:dataUrl.split(",")[1]||"",name:f.name};
-chatAttach.textContent="✅";
+function addImageFiles(files){
+const list=[...(files||[])].filter(f=>f&&String(f.type).startsWith("image/"));
+if(!list.length){toast("Можно прикреплять только фото");return;}
+list.forEach(f=>{
+if(pendingImages.length>=MAX_IMG){toast("Максимум "+MAX_IMG+" фото");return;}
+if(f.size>MAX_IMG_BYTES){toast("Фото «"+(f.name||"")+"» больше 4 МБ");return;}
+const r=new FileReader();
+r.onload=()=>{
+const u=String(r.result||"");
+pendingImages.push({mime:f.type,data:u.split(",")[1]||"",name:f.name||"photo"});
+renderAttach();
 toast("Фото прикреплено 📷");
 };
-reader.readAsDataURL(f);
-};
+r.onerror=()=>toast("Не удалось прочитать фото");
+r.readAsDataURL(f);
+});
 }
+function toggleWeb(force){
+webForce = typeof force==="boolean" ? force : !webForce;
+chatWeb.classList.toggle("on",webForce);
+toast(webForce?"🌐 Поиск в интернете включён":"🌐 Поиск — только когда нужно");
+}
+chatAttach.onclick=()=>chatImageFile.click();
+chatImageFile.onchange=()=>{addImageFiles(chatImageFile.files);chatImageFile.value="";};
+chatWeb.onclick=()=>toggleWeb();
+const chipPhoto=$("#chipPhoto"); if(chipPhoto) chipPhoto.onclick=()=>chatImageFile.click();
+let dragDepth=0;
+chatWrap.addEventListener("dragenter",e=>{
+if(!e.dataTransfer)return;
+e.preventDefault();dragDepth++;dropHint.classList.add("on");
+});
+chatWrap.addEventListener("dragover",e=>{
+if(!e.dataTransfer)return;
+e.preventDefault();e.dataTransfer.dropEffect="copy";
+});
+chatWrap.addEventListener("dragleave",()=>{
+dragDepth=Math.max(0,dragDepth-1);
+if(!dragDepth)dropHint.classList.remove("on");
+});
+chatWrap.addEventListener("drop",e=>{
+e.preventDefault();dragDepth=0;dropHint.classList.remove("on");
+if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)addImageFiles(e.dataTransfer.files);
+});
+["dragover","drop"].forEach(ev=>document.addEventListener(ev,e=>{
+const types=e.dataTransfer?[...(e.dataTransfer.types||[])]:[];
+if(types.includes("Files"))e.preventDefault();
+}));
+document.addEventListener("paste",e=>{
+if(activeView!=="chat")return;
+const items=e.clipboardData&&e.clipboardData.items;
+if(!items)return;
+const files=[];
+for(const it of items){ if(it.kind==="file"){ const f=it.getAsFile(); if(f)files.push(f); } }
+if(files.length){ e.preventDefault(); addImageFiles(files); }
+});
 const chatVoice=$("#chatVoice");
 if(chatVoice){
 if(!isVoiceSupported()){
@@ -2738,6 +2801,23 @@ nowBlock=`Уроки на сегодня закончились. Последн�
 nowBlock=fest&&fest.official?`Сегодня праздник — ${fest.name}. Уроков нет.`:(isHoliday(todayDateKey())?"Сегодня каникулы, уроков нет.":"Сегодня уроков нет (выходной).");
 }
 const festLines=upcomingFestivals(4).map(f=>`${f.name} (${f.key}${f.official?", official day off":""}${f.regional?", regional":""})`).join("; ");
+const photoBlock = pendingImages.length ? `
+=== PHOTO ATTACHED: ${pendingImages.length} image(s) ===
+Look at the image(s) carefully and read ALL text on them.
+If the photo shows homework, a school diary page, a whiteboard or a textbook assignment:
+1) read every assignment exactly as written;
+2) match each subject to the closest name from this list, or use the subject written on the photo: ${SUBJECTS.join(", ")};
+3) resolve the date using the DATE MAP above: if a weekday is visible, take the matching upcoming date; if a date is written, use it; if nothing is visible, use the selected date ${selectedDate};
+4) return ONE add_hw action PER assignment with the exact task text (page, exercise numbers, topic);
+5) after the JSON, write one short friendly Russian sentence about what you recorded.
+Do not invent assignments that are not on the photo. If the text is unreadable, say so honestly and ask for a clearer photo.
+If the photo is a math problem or a textbook page — solve and explain it step by step in Russian.
+If the photo shows a grade table — you may return add_grade actions.
+Otherwise describe what you see and help with it.
+` : "";
+const webBlock = aiWebHint
+? "=== INTERNET: web search is ENABLED for this request. Use the Google Search tool, take fresh facts from the web, and briefly mention what you found. ==="
+: "=== INTERNET: a Google Search tool may be available. Use it only when the question needs fresh facts outside the diary. ===";
 return `${currentPersona()}
 Selected date in calendar: ${selectedDate}; today: ${todayDateKey()}; current time: ${new Date().toTimeString().slice(0,5)}.
 DATE MAP (weekday=date for the next 8 days, use it to resolve "понедельник/завтра/послезавтра" correctly): ${weekDateMap()}
@@ -2762,7 +2842,8 @@ BREAKS (каникулы):
 ${holLines}
 ABSENCES (Н):
 ${absLines}
-INTERNET: you may have a Google Search tool available. Use it for fresh facts, news, or anything outside the diary data; briefly mention what you found. If the user attached a photo, look at it carefully and answer about it.
+${webBlock}
+${photoBlock}
 IMPORTANT — ACTIONS FORMAT:
 Return actions as a JSON object with key "actions" (array). You MAY wrap it in a code block with triple backticks (\`\`\`json ... \`\`\`) OR return it without backticks — the app will detect and apply both.
 Example (with backticks):
@@ -2958,120 +3039,134 @@ if(activeView==="edit") renderEdit(false);
 return applied;
 }
 function showError(text){const box=$("#msgs");const el=document.createElement("div");el.className="msg err";el.textContent=text;box.appendChild(el);scrollChat()}
-function modelOrder(){
+function aiComplexity(t){
+const s=String(t||"").toLowerCase();
+if(pendingImages.length) return "hard";
+const hard=["почему","объясни","сравни","реши","план","составь","придумай","проанализируй","таблиц","конспект","подробно","сложн","переведи","докажи","расскажи","сочини","эссе"];
+return (s.length>180||hard.some(w=>s.includes(w)))?"hard":"easy";
+}
+function aiNeedsWeb(t){
+if(webForce) return true;
+const s=String(t||"").toLowerCase();
+return ["загугли","погугли","найди","в интернете","интернет","новости","погода","курс ","актуальн","свежи","последни","кто выиграл","сколько стоит","что такое","кто такой","когда вышел"].some(w=>s.includes(w));
+}
+function aiModelOrder(text){
+const hard=aiComplexity(text)==="hard";
+const base=hard?[GEMINI_STRONG,GEMINI_WEAK,GEMINI_FALLBACK]:[GEMINI_WEAK,GEMINI_STRONG,GEMINI_FALLBACK];
+const all=[...base,...MODEL_CHAIN];
+const seen=new Set(); const out=[];
 const good=LS.get("goodModel",null);
-const arr=LEGACY_MODEL_CHAIN.slice();
-if(good&&arr.includes(good)){arr.splice(arr.indexOf(good),1);arr.unshift(good);}
-return arr;
+if(good&&hard===false&&all.includes(good)){out.push(good);seen.add(good);}
+all.forEach(m=>{ if(!seen.has(m)){seen.add(m);out.push(m);} });
+return out;
 }
-function hasGeminiAccess(){
-const hasProxy=!!(GEMINI_PROXY_URL&&String(GEMINI_PROXY_URL).trim());
-const hasKey=!!(GEMINI_API_KEY&&String(GEMINI_API_KEY).trim()&&!String(GEMINI_API_KEY).includes("ВСТАВЬ"));
-return hasProxy||hasKey;
+function aiCacheGet(q){
+const c=LS.get(AI_CACHE_KEY,{});
+const e=c[q.trim().toLowerCase()+"|"+todayDateKey()];
+return e&&Date.now()-e.ts<AI_CACHE_TTL?e.text:null;
 }
-function geminiEndpoint(model){
-if(GEMINI_PROXY_URL&&String(GEMINI_PROXY_URL).trim())return String(GEMINI_PROXY_URL).split("{model}").join(model);
-return `${GEMINI_BASE_URL}/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+function aiCacheSet(q,text){
+const c=LS.get(AI_CACHE_KEY,{});
+c[q.trim().toLowerCase()+"|"+todayDateKey()]={ts:Date.now(),text};
+const keys=Object.keys(c);
+if(keys.length>40) keys.sort((a,b)=>c[a].ts-c[b].ts).slice(0,keys.length-40).forEach(k=>delete c[k]);
+LS.set(AI_CACHE_KEY,c);
 }
-function classifyRequest(text){
-const t=String(text||"").toLowerCase();
-const simple=["/help","/hw","/tomorrow","/avg","/clear","/дз","/балл","что завтра","что задано","средний балл","добавь дз"];
-if(simple.some(x=>t.includes(x)))return "simple";
-if(pendingImage)return "complex";
-const complexWords=["почему","объясни","сравни","реши","план","составь","придумай","проанализируй","таблиц","конспект","подробно","сложн","переведи","докажи","расскажи"];
-if(t.length>180||complexWords.some(w=>t.includes(w)))return "complex";
-return "medium";
+function aiLocalDay(k){
+const d=keyToDate(k);
+const title=`${DAY_NAMES()[dateToDayKey(k)]}, ${d.getDate()} ${T("months")[d.getMonth()]}`;
+if(isHoliday(k)) return title+"\n🏖 "+T("hol_title")+" — уроков нет.";
+const f=festivalOn(k);
+if(f&&f.official) return title+"\n"+f.icon+" "+f.name+" — выходной, уроков нет.";
+const ls=buildDay(dateToDayKey(k)).filter(x=>!x.break);
+if(!ls.length) return title+"\n"+T("day_off")+" — уроков нет.";
+let s=title+"\n"+ls.map(l=>`${l.n}. ${l.subject} · ${l.start}–${l.end}`).join("\n");
+const hw=state.hw.filter(h=>h.date===k);
+if(hw.length) s+="\n\n📚 Д/З:\n"+hw.map(h=>`• ${h.subject}: ${h.text}${h.done?" ✅":""}`).join("\n");
+return s;
 }
-function geminiContents(messages,image){
-const contents=[];
-messages.forEach((m,idx)=>{
-if(m.role==="system")return;
-const parts=[];
-if(String(m.content||"").trim())parts.push({text:String(m.content)});
-if(image&&m.role==="user"&&idx===messages.length-1)parts.push({inline_data:{mime_type:image.mime,data:image.data}});
-if(!parts.length)parts.push({text:" "});
-contents.push({role:m.role==="assistant"?"model":"user",parts});
-});
-while(contents.length&&contents[0].role!=="user")contents.shift();
-if(!contents.length)contents.push({role:"user",parts:[{text:" "}]});
-return contents;
+function aiLocalAnswer(text){
+if(pendingImages.length) return null;
+const t=String(text||"").trim().toLowerCase();
+if(t.length>60) return null;
+const has=(...a)=>a.some(x=>t.includes(x));
+if(has("что завтра","какие уроки завтра","расписание на завтра","что у меня завтра")) return aiLocalDay(addDaysKey(todayDateKey(),1));
+if(has("что сегодня","какие уроки сегодня","расписание на сегодня","что у меня сегодня")) return aiLocalDay(todayDateKey());
+if(has("средний балл","мой балл","какой балл")){
+const o=overallAvg();
+if(o===null) return "Оценок пока нет 🙂";
+const rows=Object.keys(state.grades).map(s=>{const a=subjectAvg(s);return a===null?null:`• ${s}: ${a.toFixed(2)}`}).filter(Boolean);
+return `∑ Средний балл: ${o.toFixed(2)} / 5\n`+rows.join("\n");
 }
-async function callGemini(model,systemText,contents,useSearch,timeoutMs){
-const controller=new AbortController();
-const timer=setTimeout(()=>controller.abort(),Math.max(2000,timeoutMs));
-try{
-const body={model,system_instruction:{parts:[{text:String(systemText||"")}]},contents,generation_config:{temperature:0.4,max_output_tokens:2048}};
-if(useSearch)body.tools=[{google_search:{}}];
-const resp=await fetch(geminiEndpoint(model),{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify(body),signal:controller.signal});
-if(!resp.ok){const t=await resp.text().catch(()=> "");const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,200):""}`);e.status=resp.status;throw e;}
-const data=await resp.json();
-const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
-const text=parts.map(p=>p.text||"").join("");
-return {text,think:""};
-}finally{clearTimeout(timer);}
+if(has("что задано","что мне задано","какое дз","какая домашка","что по дз")){
+const a=todayDateKey(),b=addDaysKey(a,7);
+const l=state.hw.filter(h=>h.date>=a&&h.date<=b).sort((x,y)=>x.date.localeCompare(y.date));
+if(!l.length) return "На неделю вперёд Д/З нет 🎉";
+return "📚 Д/З на неделю:\n"+l.map(h=>{const d=keyToDate(h.date);return `• ${d.getDate()} ${T("months")[d.getMonth()]} — ${h.subject}: ${h.text}${h.done?" ✅":""}`}).join("\n");
 }
-async function callGeminiSafe(model,systemText,contents,useSearch,timeoutMs){
-try{return await callGemini(model,systemText,contents,useSearch,timeoutMs);}
-catch(e){
-if(useSearch&&(e.status===400||e.status===404||e.status===422))return await callGemini(model,systemText,contents,false,timeoutMs);
-throw e;
-}
+return null;
 }
 async function askAI(userText){
+const local=aiLocalAnswer(userText);
+if(local){
+state.history.push({role:"user",content:userText},{role:"assistant",content:local});
+save("history");renderChat();return;
+}
+const images=pendingImages.slice();
+const canCache=images.length===0&&!webForce;
+if(canCache){
+const cached=aiCacheGet(userText);
+if(cached){
+state.history.push({role:"user",content:userText},{role:"assistant",content:cached});
+save("history");renderChat();return;
+}
+}
 const box=$("#msgs");
-const image=pendingImage;
-const historyText=image?`${userText} [фото]`:userText;
-state.history.push({role:"user",content:historyText});save("history");renderChat();
+state.history.push({role:"user",content:images.length?`${userText} 📷×${images.length}`:userText});
+save("history");renderChat();
 const typing=document.createElement("div");typing.className="msg ai typing";
 typing.innerHTML='<i></i><i></i><i></i><span class="think-label"></span>';
 box.appendChild(typing);scrollChat();
 const thinkStart=Date.now();
-let thinkStatus="";
+let thinkStatus=images.length?T("thinking_photo"):(aiNeedsWeb(userText)?T("thinking_web"):"");
 const thinkLabel=typing.querySelector(".think-label");
 const updateThinkLabel=()=>{
 const secs=Math.floor((Date.now()-thinkStart)/1000);
 const base=thinkStatus||(secs>=15?T("thinking_slow"):T("thinking"));
 thinkLabel.textContent=secs>=5?`${base} ${secs}${T("secs_short")}`:base;
 };
-const setThinkStatus=(s)=>{thinkStatus=s;updateThinkLabel()};
+const setThinkStatus=s=>{thinkStatus=s;updateThinkLabel()};
 updateThinkLabel();
 const thinkTimer=setInterval(updateThinkLabel,1000);
 const stopThinking=()=>{clearInterval(thinkTimer);typing.remove()};
+aiWebHint=aiNeedsWeb(userText);
 const sys=buildSystemPrompt();
 const hist=state.history.slice(-8).map(m=>({role:m.role,content:m.content}));
+if(images.length&&hist.length){
+const last=hist[hist.length-1];
+last.content=[{type:"text",text:String(last.content||"Что на фото?")},
+...images.map(im=>({type:"image_url",image_url:{url:"data:"+im.mime+";base64,"+im.data}}))];
+}
+const fullMsgs=[{role:"system",content:sys},...hist];
+const order=aiModelOrder(userText);
 const deadline=Date.now()+API_TIMEOUT;
-const remain=()=>Math.max(2000,deadline-Date.now());
-let aiEl=null;
-const usable=o=>o&&(String(o.text).trim()||String(o.think).trim());
+let aiEl=null,lastErr=null,raw="",usedModel="";
 try{
 aiEl=document.createElement("div");aiEl.className="msg ai";aiEl.style.display="none";box.appendChild(aiEl);
-let out=null,lastErr=null;
-if(hasGeminiAccess()){
-const contents=geminiContents(hist,image);
-const complexity=classifyRequest(userText);
-const order=complexity==="complex"?[GEMINI_STRONG,GEMINI_WEAK,GEMINI_FALLBACK]:[GEMINI_WEAK,GEMINI_STRONG,GEMINI_FALLBACK];
 let attempt=0;
-for(const model of order){
-if(Date.now()>=deadline)break;
+for(const model of order.slice(0,3)){
+const remain=deadline-Date.now();
+if(remain<=3000) break;
 attempt++;
-if(attempt>1)setThinkStatus(T("thinking_switch"));
-try{
-const o=await callGeminiSafe(model,sys,contents,true,Math.min(MODEL_TIMEOUT,remain()));
-if(usable(o)){out=o;LS.set("goodModel",model);break;}
-}catch(e){lastErr=e;}
-}
-}else{
-const call=async(model,messages)=>{
-const remainMs=deadline-Date.now();
-if(remainMs<=1500){const e=new Error("time budget exhausted");e.budget=true;throw e;}
+if(attempt>1) setThinkStatus(T("thinking_switch"));
 const controller=new AbortController();
-const timer=setTimeout(()=>controller.abort(),Math.min(MODEL_TIMEOUT,remainMs));
+const timer=setTimeout(()=>controller.abort(),Math.min(MODEL_TIMEOUT,remain));
 try{
 const resp=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 cache:"no-store",
-body:JSON.stringify({model,messages}),
+body:JSON.stringify({model,messages:fullMsgs,web:aiWebHint,complexity:aiComplexity(userText),images:images.length}),
 signal:controller.signal
 });
 if(!resp.ok){
@@ -3079,83 +3174,24 @@ const t=await resp.text().catch(()=> "");
 const e=new Error(`HTTP ${resp.status}${t?": "+t.slice(0,200):""}`);
 e.status=resp.status;throw e;
 }
-const ct=(resp.headers.get("Content-Type")||"").toLowerCase();
-let text="",think="";
-if(ct.includes("text/event-stream")&&resp.body){
-const reader=resp.body.getReader();const dec=new TextDecoder("utf-8");let buf="";
-while(true){
-const{value,done}=await reader.read();if(done)break;
-buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop()||"";
-for(const line of parts){
-const l=line.trim();if(!l.startsWith("data:"))continue;
-const data=l.slice(5).trim();if(data==="[DONE]")continue;
-try{
-const json=JSON.parse(data);
-const d=json.choices?.[0]?.delta||{};
-if(d.content){text+=d.content;aiEl.textContent=text;scrollChat();}
-else if(d.reasoning_content&&!text){think+=d.reasoning_content;aiEl.textContent=think;scrollChat();}
-}catch{}
-}
-}
-}else{
 const data=await resp.json();
-const m=data.choices?.[0]?.message||{};
-text=String(m.content||"");think=String(m.reasoning_content||"");
-aiEl.textContent=text||think;scrollChat();
-}
-return {text,think};
+const msg=data.choices?.[0]?.message||{};
+const text=String(msg.content||msg.reasoning_content||"").trim();
+if(text){ raw=text; usedModel=data.model||model; LS.set("goodModel",model); break; }
+lastErr=new Error("empty response");
+}catch(e){
+lastErr=e;
+if(e.name!=="AbortError"&&!(e.status===400||e.status===404||e.status===413||e.status===422||e.status===429||e.status===502||(e.status&&e.status>=500))) break;
 }finally{clearTimeout(timer);}
-};
-const fullMsgs=[{role:"system",content:sys},...hist.map(m=>({role:m.role,content:m.content}))];
-if(image){
-for(let i=fullMsgs.length-1;i>=0;i--){
-if(fullMsgs[i].role==="user"){
-fullMsgs[i]={role:"user",content:[
-{type:"text",text:String(fullMsgs[i].content||" ")},
-{type:"image_url",image_url:{url:"data:"+image.mime+";base64,"+image.data}}
-]};
-break;
-}
-}
-}
-let attempt=0;
-for(const model of modelOrder()){
-if(Date.now()>=deadline)break;
-attempt++;
-if(attempt>1)setThinkStatus(T("thinking_switch"));
-try{
-const o=await call(model,fullMsgs);
-if(usable(o)){out=o;LS.set("goodModel",model);break;}
-aiEl.textContent="";
-}catch(e){
-lastErr=e;aiEl.textContent="";
-if(e.name==="AbortError"||e.budget)continue;
-if(!(e.status===400||e.status===404||e.status===413||e.status===422||e.status===429||(e.status&&e.status>=500)))throw e;
-}
-}
-if(!out&&Date.now()<deadline){
-const minimal=[{role:"user",content:sys+"\n---\nВопрос ученика: "+userText}];
-for(const model of modelOrder()){
-if(Date.now()>=deadline)break;
-try{
-const o=await call(model,minimal);
-if(usable(o)){out=o;LS.set("goodModel",model);break;}
-aiEl.textContent="";
-}catch(e){
-lastErr=e;aiEl.textContent="";
-}
-}
-}
 }
 stopThinking();
-if(!out){
+if(!raw){
 aiEl.remove();
 if(lastErr)console.error("AI provider error:",lastErr);
-const timedOut=lastErr&&(lastErr.name==="AbortError"||lastErr.budget);
+const timedOut=lastErr&&lastErr.name==="AbortError";
 const e=new Error(timedOut?T("err_timeout"):T("err_provider"));e.friendly=true;throw e;
 }
 aiEl.style.display="";
-const raw=(String(out.text).trim()?out.text:out.think).trim();
 const{clean,actions}=extractActions(raw);
 let finalText=clean;
 if(actions.length){
@@ -3164,13 +3200,15 @@ const confirm=buildConfirmationText(applied);
 finalText=clean?(clean+"\n"+confirm):confirm;
 }else{
 finalText=raw;
+if(canCache) aiCacheSet(userText,raw);
 }
 state.history.push({role:"assistant",content:finalText.trim()});save("history");
 typeInto(aiEl,finalText);
+if(usedModel) setTimeout(()=>toast("🧠 "+usedModel+(aiWebHint?" · 🌐":"")),400);
 }catch(e){
 stopThinking();if(aiEl)aiEl.remove();state.history.pop();save("history");
 let msg;
-if(e.name==="AbortError"||e.budget)msg=T("err_timeout");
+if(e.name==="AbortError")msg=T("err_timeout");
 else if(e.friendly)msg=e.message;
 else{console.error("AI error:",e);msg=T("err_provider");}
 showError(msg);
@@ -3312,17 +3350,16 @@ sendBtn.onclick=send;
 let sending=false;
 async function send(){
 let text=msgInput.value.trim();
-if(!text&&pendingImage)text="Что на этом фото?";
+if(!text&&pendingImages.length) text="Прочитай Д/З с фото и запиши в дневник";
 if(!text||sending)return;
-if(!pendingImage&&handleSlashCommand(text)){ msgInput.value=""; autoGrow(); return; }
+if(!pendingImages.length&&handleSlashCommand(text)){ msgInput.value=""; autoGrow(); return; }
 sending=true;sendBtn.disabled=true;msgInput.value="";autoGrow();
 try{await askAI(text)}finally{
 sending=false;sendBtn.disabled=false;
-pendingImage=null;
-const ab=$("#chatAttach");if(ab)ab.textContent="📎";
+pendingImages=[];renderAttach();
 }
 }
-document.querySelectorAll(".quick-chips button").forEach(b=>{
+document.querySelectorAll(".quick-chips button[data-q]").forEach(b=>{
 b.onclick=()=>{
 const inp=$("#msgInput"); if(!inp) return;
 inp.value=b.dataset.q||""; autoGrow(); send();
@@ -3375,6 +3412,7 @@ migrateNames();
 LS.set("schemaVersion", SCHEMA_VERSION);
 applyAcademicHolidays();
 applyLayout(); applyI18n(); setView("home"); tickClock(); setInterval(tickClock,1000);
+renderAttach();
 tryNativeOrientationLock().then(()=>applyOrientationLock());
 document.addEventListener("click",function once(){
 document.removeEventListener("click",once);
