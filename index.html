@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="Дневник">
+<meta name="apple-mobile-web-app-title" content="Дневник">
+<meta name="msapplication-TileImage" content="icon.ico">
+<meta name="msapplication-TileColor" content="#0a0a0b">
+<meta name="screen-orientation" content="portrait">
 <title>Дневник</title>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.ico" sizes="any" type="image/x-icon">
+<link rel="shortcut icon" href="icon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="icon.ico">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
@@ -32,6 +39,9 @@ radial-gradient(900px 500px at 10% -10%, rgba(162,75,255,.16), transparent 60%),
 radial-gradient(800px 500px at 110% 0%, rgba(255,79,216,.10), transparent 60%);
 background-attachment:fixed;
 }
+body.rot-locked{position:fixed;top:0;left:0;transform-origin:0 0;overflow:hidden;background-attachment:scroll}
+body.rot-locked .app{height:100%}
+body.rot-locked .chat-wrap{height:100%}
 button,a,.chk,.cal-day,.gitem,.ed-btn,.hw-add-btn,.del,.fest-item{touch-action:manipulation}
 button{font:inherit;color:var(--txt);transition:transform .18s var(--ease), background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease)}
 button:active{transform:scale(.96)}
@@ -514,7 +524,8 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-12";
+const BUILD = "final";
+const APP_ICON_FILE = "icon.ico";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -674,7 +685,7 @@ avg_grade:"Средний балл", by_all:"по всем предметам",
 cancel:"Отмена",save:"Сохранить",grade_for:"Оценка",add_grade:"Оценка добавлена",
 update_grade:"Оценка изменена",del_grade:"Оценка удалена",
 absence:"Отметка Н", absence_added:"Отметка Н поставлена", absence_removed:"Отметка Н убрана", absence_tag:"Н",
-settings:"Настройки",lang:"Язык",layout:"Версия",layout_auto:"Авто",layout_mobile:"Мобильная",layout_desktop:"ПК",
+settings:"Настройки",lang:"Язык",
 region:"Регион",region_auto:"Авто",region_now:"Сейчас",region_auto_hint:"регион определяется автоматически и сохраняется в кэш",
 region_manual_hint:"Региональные праздники отмечаются как выходные, уроков и КР в эти дни нет",
 region_saved:"Регион сохранён",region_detecting:"Определяю регион…",region_change:"Изменить",region_none:"Без региональных праздников",
@@ -719,7 +730,6 @@ bell_saved:"Звонки обновлены",bell_bad_time:"Проверь вр�
 bell_add:"+ добавить звонок",bell_del:"Удалить звонок",
 bell_added:"Звонок добавлен: урок 45 мин, перемена 10 мин",bell_removed:"Звонок удалён",
 bell_max:"Максимум 10 звонков",bell_min:"Должен остаться хотя бы один звонок",bell_late:"Урок уже не помещается в этот день",
-bell_lesson_short:"урок",
 home_today_lessons:"Уроки сегодня",home_today_hw:"Домашние задания",home_all_days:"Все дни →",
 home_soon:"СКОРО УРОК",home_now:"ИДЁТ УРОК",home_free:"СВОБОДНО",home_done:"УРОКИ ЗАКОНЧИЛИСЬ",
 home_until:"до начала урока",home_until_end:"до конца урока",home_start:"Первый урок",home_end:"Конец уроков",
@@ -742,6 +752,7 @@ tips:[
 "Крестик справа от звонка удаляет его — следующие уроки подтягиваются автоматически.",
 "Меняешь время или перемену — вся цепочка уроков сдвигается сама, без наложений.",
 "Классный час в понедельник идёт 35 минут (до 9:05), после 3-го урока большая перемена 20 минут.",
+"Приложение держит вертикальную ориентацию: поворот телефона не переворачивает дневник.",
 "Средний балл считается сам: сумма всех оценок делится на их количество.",
 "Знаки «+» и «−» — это похвала или замечание. На средний балл они не влияют.",
 "Контрольные работы (КР) учитываются в среднем так же, как обычные оценки.",
@@ -763,7 +774,7 @@ avg_grade:"Average grade", by_all:"across all subjects",
 cancel:"Cancel",save:"Save",grade_for:"Grade",add_grade:"Grade added",
 update_grade:"Grade updated",del_grade:"Grade deleted",
 absence:"Absence", absence_added:"Absence mark set", absence_removed:"Absence mark removed", absence_tag:"A",
-settings:"Settings",lang:"Language",layout:"Layout",layout_auto:"Auto",layout_mobile:"Mobile",layout_desktop:"PC",
+settings:"Settings",lang:"Language",
 region:"Region",region_auto:"Auto",region_now:"Now",region_auto_hint:"region is detected automatically and cached",
 region_manual_hint:"Regional holidays are marked as days off — no lessons or tests on those days",
 region_saved:"Region saved",region_detecting:"Detecting region…",region_change:"Change",region_none:"No regional holidays",
@@ -808,7 +819,6 @@ bell_saved:"Bells updated",bell_bad_time:"Check the time: end must be after star
 bell_add:"+ add bell",bell_del:"Remove bell",
 bell_added:"Bell added: 45-min lesson, 10-min break",bell_removed:"Bell removed",
 bell_max:"Maximum 10 bells",bell_min:"At least one bell must remain",bell_late:"The lesson no longer fits into this day",
-bell_lesson_short:"lesson",
 home_today_lessons:"Today's lessons",home_today_hw:"Homework",home_all_days:"All days →",
 home_soon:"SOON",home_now:"LESSON IN PROGRESS",home_free:"FREE",home_done:"LESSONS FINISHED",
 home_until:"until start",home_until_end:"until end",home_start:"First lesson",home_end:"Last bell",
@@ -831,6 +841,7 @@ tips:[
 "The cross next to a bell removes it — the following lessons pull up automatically.",
 "Change a time or a break and the whole chain shifts itself, with no overlaps.",
 "Monday class hour runs 35 minutes (until 9:05); after the 3rd lesson there is a long 20-minute break.",
+"The app keeps portrait orientation: rotating the phone never flips the diary.",
 "Average is calculated automatically: sum of all grades / count.",
 "'+' and '−' are praise or a remark only — they do not affect the average.",
 "Tests count in the average the same as regular grades.",
@@ -855,10 +866,10 @@ const uad = navigator.userAgentData;
 if(uad && uad.mobile) return "mobile";
 }catch{}
 const touch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
-const w = window.innerWidth || screen.width || 0;
+const w = Math.min(window.innerWidth||0, window.innerHeight||0) || screen.width || 0;
 if(touch && w < 900) return "mobile";
-if(w >= 900 && !touch) return "desktop";
-if(w >= 1100) return "desktop";
+if(!touch && (window.innerWidth||0) >= 900) return "desktop";
+if((window.innerWidth||0) >= 1100) return "desktop";
 return touch ? "mobile" : "desktop";
 }
 function detectDevice(){
@@ -1150,8 +1161,8 @@ return out.join(", ");
 let selectedDate = state.selectedDate || todayDateKey();
 let calendarWeekStart = mondayOf(keyToDate(selectedDate));
 function hhmmToMin(s){const[h,m]=String(s||"").split(":").map(Number);return (h||0)*60+(m||0)}
-function minToHhmm(m){m=clampMin(m);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function clampMin(m){return Math.max(0,Math.min(1439,Math.round(m)))}
+function minToHhmm(m){m=clampMin(m);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 function nowSec(){const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()}
 function validTime(s){return typeof s==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s)}
@@ -3039,12 +3050,106 @@ else{console.error("AI error:",e);msg=T("err_provider");}
 showError(msg);
 }
 }
+function setupAppIcon(){
+let abs; try{abs=new URL(APP_ICON_FILE,location.href).href}catch{abs=APP_ICON_FILE}
+const ensure=(rel,attrs)=>{
+let l=document.head.querySelector(`link[rel="${rel}"]`);
+if(!l){l=document.createElement("link");l.setAttribute("rel",rel);document.head.appendChild(l)}
+Object.entries(attrs).forEach(([k,v])=>l.setAttribute(k,v));
+return l;
+};
+ensure("icon",{href:abs,sizes:"any",type:"image/x-icon"});
+ensure("shortcut icon",{href:abs,type:"image/x-icon"});
+const apple=ensure("apple-touch-icon",{href:abs});
+const baseIcon={src:abs,sizes:"any",type:"image/x-icon",purpose:"any"};
+const finish=(icons)=>{
+try{
+const manifest={
+name:"Дневник",short_name:"Дневник",
+description:"Школьный дневник: расписание, звонки, Д/З, оценки, каникулы и ИИ-помощник",
+lang:state.lang==="en"?"en":"ru",
+start_url:location.href.split("#")[0],
+scope:new URL("./",location.href).href,
+display:"standalone",
+orientation:"portrait",
+background_color:"#0a0a0b",
+theme_color:"#0a0a0b",
+icons
+};
+const url=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"}));
+ensure("manifest",{href:url});
+}catch{}
+};
+const img=new Image();
+img.decoding="async";
+img.onload=()=>{
+const pngs=[];
+try{
+const size=Math.max(img.naturalWidth||0,img.naturalHeight||0)||64;
+[180,192,512].forEach(px=>{
+const c=document.createElement("canvas");c.width=px;c.height=px;
+const ctx=c.getContext("2d");
+ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ctx.drawImage(img,0,0,size,size,0,0,px,px);
+const data=c.toDataURL("image/png");
+if(px===180) apple.setAttribute("href",data);
+else pngs.push({src:data,sizes:`${px}x${px}`,type:"image/png",purpose:px===512?"any maskable":"any"});
+});
+}catch{}
+finish(pngs.length?[baseIcon,...pngs]:[baseIcon]);
+};
+img.onerror=()=>finish([baseIcon]);
+img.src=abs;
+}
+let orientationLocked=false;
+async function tryNativeOrientationLock(){
+if(orientationLocked) return true;
+try{
+if(screen.orientation && typeof screen.orientation.lock==="function"){
+await screen.orientation.lock("portrait");
+orientationLocked=true;
+return true;
+}
+}catch(e){}
+try{
+if(screen.lockOrientation){screen.lockOrientation("portrait");orientationLocked=true;return true;}
+if(screen.mozLockOrientation){screen.mozLockOrientation("portrait");orientationLocked=true;return true;}
+if(screen.msLockOrientation){screen.msLockOrientation("portrait");orientationLocked=true;return true;}
+}catch(e){}
+return false;
+}
+function applyOrientationLock(){
+const b=document.body;
+const mobile = state.layout==="mobile";
+const w=window.innerWidth||0, h=window.innerHeight||0;
+const landscape = w>h;
+const need = mobile && landscape && !orientationLocked;
+if(need){
+b.classList.add("rot-locked");
+b.style.width=h+"px";
+b.style.height=w+"px";
+let angle=0;
+try{
+if(screen.orientation && typeof screen.orientation.angle==="number") angle=screen.orientation.angle;
+else if(typeof window.orientation==="number") angle=window.orientation;
+}catch{}
+if(angle===270||angle===-90){
+b.style.transform="translateX("+w+"px) rotate(90deg)";
+}else{
+b.style.transform="translateY("+h+"px) rotate(-90deg)";
+}
+}else{
+b.classList.remove("rot-locked");
+b.style.width="";b.style.height="";b.style.transform="";
+}
+}
 function applyLayout(){
-const isDesktop = state.layout === "desktop" || (state.layout === "auto" && window.innerWidth >= 900);
+const isDesktop = state.layout === "desktop";
 document.body.classList.toggle("desktop", isDesktop);
 document.body.classList.toggle("nav-collapsed", !!state.navCollapsed && isDesktop);
 const btn = $("#navToggle");
 if (btn) { btn.textContent = state.navCollapsed ? "›" : "‹"; btn.title = state.navCollapsed ? T("expand") : T("collapse"); }
+applyOrientationLock();
 }
 function applyI18n(){
 $("#appTitle").textContent=T("app_title");
@@ -3094,9 +3199,25 @@ inp.value=b.dataset.q||""; autoGrow(); send();
 if (window.visualViewport) {
 window.visualViewport.addEventListener('resize', () => {
 if (activeView === 'chat') scrollChat();
+applyOrientationLock();
 });
 }
-window.addEventListener("resize",applyLayout);
+let resizeRaf=0;
+window.addEventListener("resize",()=>{
+cancelAnimationFrame(resizeRaf);
+resizeRaf=requestAnimationFrame(()=>{applyLayout();});
+});
+window.addEventListener("orientationchange",()=>{
+setTimeout(()=>{tryNativeOrientationLock().then(()=>applyOrientationLock());},120);
+});
+try{
+if(screen.orientation && screen.orientation.addEventListener){
+screen.orientation.addEventListener("change",()=>{applyOrientationLock();});
+}
+}catch{}
+document.addEventListener("visibilitychange",()=>{
+if(!document.hidden){tryNativeOrientationLock().then(()=>applyOrientationLock());}
+});
 (function lockZoom(){
 const stop=e=>e.preventDefault();
 document.addEventListener("gesturestart",stop,{passive:false});
@@ -3117,10 +3238,16 @@ caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
 try{
 document.body.dataset.build=BUILD;
 console.info("diary build:",BUILD);
+setupAppIcon();
 migrateNames();
 LS.set("schemaVersion", SCHEMA_VERSION);
 applyAcademicHolidays();
 applyLayout(); applyI18n(); setView("home"); tickClock(); setInterval(tickClock,1000);
+tryNativeOrientationLock().then(()=>applyOrientationLock());
+document.addEventListener("click",function once(){
+document.removeEventListener("click",once);
+tryNativeOrientationLock().then(()=>applyOrientationLock());
+},{once:true});
 if(state.region==="auto"){
 const before=activeRegionId();
 detectRegion(false).then(res=>{
