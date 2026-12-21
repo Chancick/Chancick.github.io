@@ -9,7 +9,7 @@ use axum::{
 use bytes::Bytes;
 use futures_util::StreamExt;
 use reqwest::Client;
-use std::{net::SocketAddr, sync::Arc};
+use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 use tower_http::{
     compression::CompressionLayer,
     cors::CorsLayer,
@@ -44,7 +44,6 @@ async fn main() {
         .unwrap_or(8080);
 
     let state = Arc::new(AppState {
-        // Увеличил таймаут до 120с для стабильного стриминга тяжелых ответов
         client: Client::builder()
             .timeout(std::time::Duration::from_secs(120))
             .build()
@@ -60,6 +59,9 @@ async fn main() {
     let app = Router::new()
         .route("/api/chat", post(chat_proxy))
         .route("/api/health", get(health))
+        // Явные маршруты для иконки (чтобы работало и из dist/, и из корня)
+        .route("/icon.ico", get(icon_ico))
+        .route("/favicon.ico", get(icon_ico))
         .nest_service("/", serve_dir)
         .layer(CompressionLayer::new())
         .layer(CorsLayer::permissive())
@@ -88,6 +90,31 @@ async fn fallback_to_index() -> impl IntoResponse {
     }
 }
 
+async fn icon_ico() -> impl IntoResponse {
+    // Сначала ищем в dist/, потом рядом с бинарником
+    let candidates = [
+        PathBuf::from("dist/icon.ico"),
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("icon.ico")))
+            .unwrap_or_else(|| PathBuf::from("icon.ico")),
+        PathBuf::from("icon.ico"),
+    ];
+
+    for path in candidates {
+        if let Ok(data) = tokio::fs::read(&path).await {
+            return Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, "image/x-icon")
+                .header(header::CACHE_CONTROL, "public, max-age=86400")
+                .body(Body::from(data))
+                .unwrap();
+        }
+    }
+
+    (StatusCode::NOT_FOUND, "icon.ico not found").into_response()
+}
+
 async fn health() -> impl IntoResponse {
     (StatusCode::OK, "ok")
 }
@@ -96,7 +123,6 @@ async fn chat_proxy(
     State(state): State<Arc<AppState>>,
     body: Bytes,
 ) -> Response {
-    // 1. Валидация JSON
     let payload: serde_json::Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
         Err(e) => {
@@ -105,7 +131,6 @@ async fn chat_proxy(
         }
     };
 
-    // Логируем структуру запроса для отладки (без вывода всего текста сообщений)
     if let Some(obj) = payload.as_object() {
         tracing::info!(
             "Incoming request keys: {:?}, model: {:?}",
@@ -114,13 +139,12 @@ async fn chat_proxy(
         );
     }
 
-    // 2. Отправка запроса на upstream
     let upstream = state
         .client
         .post(&state.api_url)
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::AUTHORIZATION, format!("Bearer {}", state.api_key))
-        .header(header::USER_AGENT, "Diary-Proxy/1.0") // Критично: некоторые API блокируют запросы без User-Agent
+        .header(header::USER_AGENT, "Diary-Proxy/1.0")
         .body(body)
         .send()
         .await;
@@ -135,15 +159,12 @@ async fn chat_proxy(
 
     let status = upstream.status();
 
-    // 3. Обработка ошибок от upstream (400, 401, 429, 500 и т.д.)
-    // Если статус ошибочный, читаем тело ответа, логируем его и возвращаем клиенту,
-    // чтобы фронтенд мог показать точную причину, а не просто "400".
     if status.is_client_error() || status.is_server_error() {
         let err_bytes = upstream.bytes().await.unwrap_or_else(|_| Bytes::from("Upstream error"));
         let err_text = String::from_utf8_lossy(&err_bytes);
-        
+
         tracing::error!("Upstream API returned {}: {}", status, err_text);
-        
+
         return Response::builder()
             .status(status)
             .header(header::CONTENT_TYPE, "application/json")
@@ -151,7 +172,6 @@ async fn chat_proxy(
             .unwrap();
     }
 
-    // 4. Успешный ответ: стримим байты как есть (SSE)
     let content_type = upstream
         .headers()
         .get(header::CONTENT_TYPE)
