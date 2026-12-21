@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
+color-scheme:dark;
 --bg:#0a0a0b; --panel:#101012; --panel2:#151518; --panel3:#1a1a1e;
 --stroke:#1e1e22; --stroke2:#2a2a2f; --txt:#e6e6e8; --muted:#74747c; --muted2:#505057;
 --ok:#3ddc84; --warn:#e0a82e; --bad:#ff5c5c; --kr:#ff5c5c; --hol:#e0a82e;
@@ -486,7 +487,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-8";
+const BUILD = "ui-9";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -514,6 +515,24 @@ thursday:["Русский язык","Математика","Музыка","Тр�
 friday:["Русский язык","Английский язык","Математика","Окружающий мир","Литературное чтение"],
 saturday:[],
 sunday:[]
+};
+const DEFAULT_BELLS={
+monday:[
+{start:"08:30",end:"09:05",break:10},
+{start:"09:15",end:"10:00",break:10},
+{start:"10:10",end:"10:55",break:20},
+{start:"11:15",end:"12:00",break:10},
+{start:"12:10",end:"12:55",break:10},
+{start:"13:05",end:"13:50",break:0}
+],
+weekday:[
+{start:"08:30",end:"09:15",break:10},
+{start:"09:25",end:"10:10",break:10},
+{start:"10:20",end:"11:05",break:20},
+{start:"11:25",end:"12:10",break:10},
+{start:"12:20",end:"13:05",break:10},
+{start:"13:15",end:"14:00",break:0}
+]
 };
 const ALL_DAYS=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
 const KR_EXCLUDE=["Классный час","Кл. час","Кл.час","Кл час"];
@@ -665,6 +684,9 @@ academic_applied:"Система изменена · каникулы обнов
 edit_title:"Изменить расписание",edit_day:"День",edit_add:"Добавить урок",edit_reset:"Сброс дня",
 edit_added:"Урок добавлен",edit_removed:"Урок удалён",edit_reset_done:"День сброшен к стандартному",
 edit_pick_subj:"Выбери предмет",edit_or_custom:"Или впиши свой",
+bells_title:"Расписание звонков",bells_hint:"классный час — 35 мин",bells_tab_mon:"ПН",bells_tab_week:"ВТ-ПТ",
+lesson_word:"Урок",bell_break:"Перемена",bell_reset:"Сброс звонков",bell_reset_done:"Звонки сброшены",
+bell_saved:"Звонки обновлены",bell_bad_time:"Проверь время: конец должен быть позже начала",
 home_today_lessons:"Уроки сегодня",home_today_hw:"Домашние задания",home_all_days:"Все дни →",
 home_soon:"СКОРО УРОК",home_now:"ИДЁТ УРОК",home_free:"СВОБОДНО",home_done:"УРОКИ ЗАКОНЧИЛИСЬ",
 home_until:"до начала урока",home_until_end:"до конца урока",home_start:"Первый урок",home_end:"Конец уроков",
@@ -689,7 +711,8 @@ tips:[
 "Кнопка «О» в строке урока открывает модалку оценки.",
 "Чтобы изменить или удалить оценку — нажми на неё в списке внутри модалки.",
 "Д/З показывается прямо под предметом в расписании.",
-"Классный час идёт до 9:05, а после 3-го урока каждый день — большая перемена 20 минут.",
+"В «Правке» есть расписание звонков: вкладки ПН и ВТ-ПТ, время уроков и перемены до 6 уроков.",
+"Классный час в понедельник по стандарту идёт 35 минут (до 9:05), после 3-го урока — большая перемена 20 минут.",
 "Регион определяется автоматически; региональные праздники (Ураза-байрам, День республики и др.) — выходные.",
 "Кнопка 🎤 рядом с полем — голосовой ввод текста.",
 "В чате тоже есть голосовой ввод — нажми 🎤 и говори.",
@@ -751,6 +774,9 @@ academic_applied:"System changed · breaks updated",academic_now:"Current period
 edit_title:"Edit schedule",edit_day:"Day",edit_add:"Add lesson",edit_reset:"Reset day",
 edit_added:"Lesson added",edit_removed:"Lesson removed",edit_reset_done:"Day reset to default",
 edit_pick_subj:"Pick a subject",edit_or_custom:"Or type your own",
+bells_title:"Bell schedule",bells_hint:"class hour — 35 min",bells_tab_mon:"Mon",bells_tab_week:"Tue–Fri",
+lesson_word:"Lesson",bell_break:"Break",bell_reset:"Reset bells",bell_reset_done:"Bells reset",
+bell_saved:"Bells updated",bell_bad_time:"Check the time: end must be after start",
 home_today_lessons:"Today's lessons",home_today_hw:"Homework",home_all_days:"All days →",
 home_soon:"SOON",home_now:"LESSON IN PROGRESS",home_free:"FREE",home_done:"LESSONS FINISHED",
 home_until:"until start",home_until_end:"until end",home_start:"First lesson",home_end:"Last bell",
@@ -775,7 +801,8 @@ tips:[
 "'G' button in lesson row opens grade modal.",
 "To edit or delete a grade — tap it in the list inside the modal.",
 "Homework is shown right under the subject in the schedule.",
-"Class hour runs until 9:05, and every day there is a long 20-minute break after the 3rd lesson.",
+"In 'Edit' there is a bell schedule: Mon and Tue–Fri tabs, lesson times and breaks for up to 6 lessons.",
+"Monday class hour is 35 minutes by default (until 9:05); after the 3rd lesson there is a long 20-minute break.",
 "The region is detected automatically; regional holidays (Uraza Bayram, Republic Day, etc.) are days off.",
 "🎤 button next to the field — voice input.",
 "Voice input is also available in chat — tap 🎤 and speak.",
@@ -822,6 +849,7 @@ krs:LS.get("krs",[]),
 holidays:LS.get("holidays",[]),
 absences:LS.get("absences",[]),
 scheduleOverride:LS.get("scheduleOverride",null),
+bells:LS.get("bells",null),
 history:LS.get("history",[]),
 lang:LS.get("lang","ru"),
 layout:detectDevice(),
@@ -1097,27 +1125,79 @@ let selectedDate = state.selectedDate || todayDateKey();
 let calendarWeekStart = mondayOf(keyToDate(selectedDate));
 function hhmmToMin(s){const[h,m]=s.split(":").map(Number);return h*60+m}
 function minToHhmm(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function clampMin(m){return Math.max(0,Math.min(1439,m))}
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 function nowSec(){const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()}
-function isClassHour(subject){
-const s=String(subject||"").toLowerCase().replace(/[.\s]/g,"");
-return s==="клчас"||s==="классныйчас";
+function validTime(s){return typeof s==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s)}
+function bellsFor(dayKey){return dayKey==="monday"?"monday":"weekday"}
+function getBells(type){
+const src=(state.bells&&typeof state.bells==="object"&&Array.isArray(state.bells[type]))?state.bells[type]:[];
+return DEFAULT_BELLS[type].map((d,i)=>{
+const x=src[i]||{};
+let start=validTime(x.start)?x.start:d.start;
+let end=validTime(x.end)?x.end:d.end;
+if(hhmmToMin(end)<=hhmmToMin(start)){start=d.start;end=d.end;}
+let br=parseInt(x.break,10);
+if(!Number.isFinite(br)) br=d.break;
+br=Math.max(0,Math.min(60,br));
+return {start,end,break:br};
+});
+}
+function shiftBells(arr,fromIdx,delta){
+for(let j=fromIdx;j<arr.length;j++){
+arr[j].start=minToHhmm(clampMin(hhmmToMin(arr[j].start)+delta));
+arr[j].end=minToHhmm(clampMin(hhmmToMin(arr[j].end)+delta));
+}
+}
+function applyBellEdit(type,i,field,value){
+const arr=getBells(type);
+if(field==="start"){
+if(!validTime(value)) return false;
+const ns=hhmmToMin(value);
+if(i>0 && ns<hhmmToMin(arr[i-1].end)) return false;
+const delta=ns-hhmmToMin(arr[i].start);
+if(i>0) arr[i-1].break=ns-hhmmToMin(arr[i-1].end);
+shiftBells(arr,i,delta);
+}else if(field==="end"){
+if(!validTime(value)) return false;
+const ne=hhmmToMin(value);
+if(ne<=hhmmToMin(arr[i].start)) return false;
+const delta=ne-hhmmToMin(arr[i].end);
+arr[i].end=value;
+shiftBells(arr,i+1,delta);
+}else{
+let v=parseInt(value,10); if(!Number.isFinite(v)) return false;
+v=Math.max(0,Math.min(60,v));
+const delta=v-arr[i].break;
+arr[i].break=v;
+shiftBells(arr,i+1,delta);
+}
+if(!state.bells||typeof state.bells!=="object") state.bells={};
+state.bells[type]=arr;
+save("bells");
+return true;
 }
 function buildDay(dayKey){
 const list=dayLessons(dayKey);
-let t=hhmmToMin(START_TIME);
+const bells=getBells(bellsFor(dayKey));
 const out=[];
+let prevEnd=null,prevBreak=BREAK_MIN;
 list.forEach((subject,i)=>{
-const dur=isClassHour(subject)?CLASS_HOUR_MIN:LESSON_MIN;
-const start=t,end=start+dur;
-out.push({n:i+1,subject,start:minToHhmm(start),end:minToHhmm(end),startMin:start,endMin:end});
-t=end;
-if(i<list.length-1){
-const isLong=(i+1)===LONG_BREAK_INDEX;
-const br=isLong?LONG_BREAK_MIN:BREAK_MIN;
-out.push({break:true,minutes:br,start:minToHhmm(t),end:minToHhmm(t+br),isLong});
-t+=br;
+let start,end,br;
+if(i<bells.length){
+start=hhmmToMin(bells[i].start);
+end=hhmmToMin(bells[i].end);
+br=bells[i].break;
+}else{
+start=prevEnd+(prevBreak||BREAK_MIN);
+end=start+LESSON_MIN;
+br=BREAK_MIN;
 }
+out.push({n:i+1,subject,start:minToHhmm(start),end:minToHhmm(end),startMin:start,endMin:end});
+if(i<list.length-1&&br>0){
+out.push({break:true,minutes:br,start:minToHhmm(end),end:minToHhmm(end+br),isLong:br>=LONG_BREAK_MIN});
+}
+prevEnd=end;prevBreak=br;
 });
 return out;
 }
@@ -1531,7 +1611,7 @@ const lessonsCount=list.filter(x=>!x.break).length;
 const holNow=isHoliday(dateStr);
 const fest=festivalOn(dateStr);
 const dayOff=holNow||(fest&&fest.official);
-const metaRight=dayOff?(holNow?T("hol_title"):T("fest_official")):`${START_TIME} · ${lessonsCount} ${T("lessons")}`;
+const metaRight=dayOff?(holNow?T("hol_title"):T("fest_official")):`${getBells(bellsFor(dayKey))[0].start} · ${lessonsCount} ${T("lessons")}`;
 const festSuffix=(fest&&!holNow)?` · ${T("fest_banner").toLowerCase()}`:"";
 html+=`<div class="card ${animate?'enter':''}"><h2>${heading}<span class="r">${monthName} · ${metaRight}${festSuffix}</span></h2>`;
 if(holNow) html+=`<div class="empty" style="color:var(--hol)">${T("hol_title")}</div>`;
@@ -1985,6 +2065,7 @@ setView("schedule");
 });
 }
 let editDay="monday";
+let bellTab="monday";
 function renderEdit(animate){
 const el=viewEls.edit;
 const DN=DAY_NAMES();
@@ -2018,6 +2099,31 @@ ${SUBJECTS.map(s=>`<button data-pick="${esc(s)}">${esc(s)}</button>`).join("")}
 <div class="row" style="margin-top:8px">
 <button class="btn sm ghost" id="resetDay" style="flex:1">${T("edit_reset")}</button>
 </div></div>`;
+const bType=bellTab;
+const bells=getBells(bType);
+let bellsHtml=`<div class="card ${animate?'enter':''}">
+<h2>${T("bells_title")}<span class="r">${T("bells_hint")}</span></h2>
+<div class="seg" id="bellTabs" style="margin-bottom:10px">
+<button data-btab="monday" class="${bType==='monday'?'on':''}">${T("bells_tab_mon")}</button>
+<button data-btab="weekday" class="${bType==='weekday'?'on':''}">${T("bells_tab_week")}</button>
+</div>`;
+bells.forEach((b,i)=>{
+const dur=hhmmToMin(b.end)-hhmmToMin(b.start);
+bellsHtml+=`<div class="ed-row" style="animation-delay:${i*25}ms">
+<div class="ed-num">${i+1}</div>
+<div class="ed-name">${T("lesson_word")}${bType==='monday'&&i===0?`<span class="auto-tag">${dur} ${T("min")}</span>`:""}</div>
+<input type="time" class="inp bell-start" data-bell="${i}" value="${b.start}" style="width:auto;margin-bottom:0;padding:7px 8px;font-size:12.5px">
+<span style="color:var(--muted)">–</span>
+<input type="time" class="inp bell-end" data-bell="${i}" value="${b.end}" style="width:auto;margin-bottom:0;padding:7px 8px;font-size:12.5px">
+</div>`;
+if(i<bells.length-1){
+bellsHtml+=`<div class="break ${b.break>=LONG_BREAK_MIN?'long':''}" style="margin:2px 0 6px 34px">${T("bell_break")}
+<input type="number" class="inp bell-break" data-bell="${i}" min="0" max="60" step="5" value="${b.break}" style="width:66px;margin:0;padding:5px 7px;font-size:12px">
+${T("min")}</div>`;
+}
+});
+bellsHtml+=`<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="resetBells" style="flex:1">${T("bell_reset")}</button></div></div>`;
+html+=bellsHtml;
 el.innerHTML=html;
 if(animate) el.classList.add("view-enter");
 el.querySelectorAll("[data-eday]").forEach(b=>b.onclick=()=>{editDay=b.dataset.eday;renderEdit(false)});
@@ -2059,6 +2165,30 @@ if(resetBtn) resetBtn.onclick=()=>{
 ensureOverride();
 state.scheduleOverride[editDay]=(DEFAULT_SCHEDULE[editDay]||[]).slice();
 save("scheduleOverride"); renderEdit(false); toast(T("edit_reset_done"));
+};
+el.querySelectorAll("#bellTabs button").forEach(b=>b.onclick=()=>{bellTab=b.dataset.btab;renderEdit(false)});
+el.querySelectorAll(".bell-start").forEach(inp=>inp.onchange=()=>{
+const i=Number(inp.dataset.bell);
+if(applyBellEdit(bType,i,"start",inp.value)){renderEdit(false);toast(T("bell_saved"));}
+else{toast(T("bell_bad_time"));renderEdit(false);}
+});
+el.querySelectorAll(".bell-end").forEach(inp=>inp.onchange=()=>{
+const i=Number(inp.dataset.bell);
+if(applyBellEdit(bType,i,"end",inp.value)){renderEdit(false);toast(T("bell_saved"));}
+else{toast(T("bell_bad_time"));renderEdit(false);}
+});
+el.querySelectorAll(".bell-break").forEach(inp=>inp.onchange=()=>{
+const i=Number(inp.dataset.bell);
+if(applyBellEdit(bType,i,"break",inp.value)){renderEdit(false);toast(T("bell_saved"));}
+else{toast(T("bell_bad_time"));renderEdit(false);}
+});
+const rb=el.querySelector("#resetBells");
+if(rb) rb.onclick=()=>{
+if(state.bells&&typeof state.bells==="object"){
+delete state.bells[bType];
+if(!Object.keys(state.bells).length) state.bells=null;
+}
+save("bells"); renderEdit(false); toast(T("bell_reset_done"));
 };
 }
 function ensureOverride(){
@@ -2125,7 +2255,7 @@ el.innerHTML=`<div class="calc ${animate?'enter':''}">
 <button class="fn" data-k="C">C</button>
 <button class="fn" data-k="(">(</button>
 <button class="fn" data-k=")">)</button>
-<button class="fn" data-k="⌫">⌫</button>
+<button class="fn" data-k="⌫"></button>
 <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
 <button class="op" data-k="÷">÷</button>
 <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
@@ -2368,7 +2498,7 @@ if(exp) exp.onclick=()=>{
 const data={
 schemaVersion:SCHEMA_VERSION,
 hw:state.hw, grades:state.grades, krs:state.krs, holidays:state.holidays, absences:state.absences,
-scheduleOverride:state.scheduleOverride, history:state.history, lang:state.lang, layout:state.layout, region:state.region,
+scheduleOverride:state.scheduleOverride, bells:state.bells, history:state.history, lang:state.lang, layout:state.layout, region:state.region,
 navCollapsed:state.navCollapsed, hideDone:state.hideDone, selectedDate:state.selectedDate, customPrompt:state.customPrompt,
 academicSystem:state.academicSystem
 };
@@ -2395,6 +2525,7 @@ if(Array.isArray(data.krs)) state.krs=data.krs;
 if(Array.isArray(data.holidays)) state.holidays=data.holidays;
 if(Array.isArray(data.absences)) state.absences=data.absences;
 if(data.scheduleOverride && typeof data.scheduleOverride==="object") state.scheduleOverride=data.scheduleOverride;
+if(data.bells && typeof data.bells==="object") state.bells=data.bells;
 if(Array.isArray(data.history)) state.history=data.history;
 if(typeof data.lang==="string") state.lang=data.lang;
 if(data.layout==="desktop"||data.layout==="mobile") state.layout=data.layout;
@@ -2405,7 +2536,7 @@ if(typeof data.hideDone==="boolean") state.hideDone=data.hideDone;
 if(typeof data.selectedDate==="string"){ state.selectedDate=data.selectedDate; selectedDate=data.selectedDate; calendarWeekStart=mondayOf(keyToDate(selectedDate)); }
 if(typeof data.customPrompt==="string") state.customPrompt=data.customPrompt;
 if(data.academicSystem==="quarters"||data.academicSystem==="trimesters") state.academicSystem=data.academicSystem;
-["hw","grades","krs","holidays","absences","scheduleOverride","history","lang","layout","region","navCollapsed","hideDone","selectedDate","customPrompt","academicSystem"].forEach(k=>save(k));
+["hw","grades","krs","holidays","absences","scheduleOverride","bells","history","lang","layout","region","navCollapsed","hideDone","selectedDate","customPrompt","academicSystem"].forEach(k=>save(k));
 migrateNames();
 applyAcademicHolidays();
 applyLayout(); applyI18n(); renderAll(); toast(T("imported"));
@@ -2439,6 +2570,8 @@ const yy=new Date().getFullYear();
 const regHols=[...regionHolidaysForYear(yy),...regionHolidaysForYear(yy+1)]
 .filter(h=>h.key>=todayDateKey()).sort((a,b)=>a.key.localeCompare(b.key)).slice(0,6)
 .map(h=>`${state.lang==="en"?(h.en||h.ru):h.ru} (${h.key})`).join("; ")||"—";
+const bm=getBells("monday"),bw=getBells("weekday");
+const fmtB=a=>a.map((b,i)=>`${i+1}) ${b.start}–${b.end}${b.break?`, break ${b.break}m`:""}`).join("; ");
 let nowBlock="";
 if(h.type==="now"){
 nowBlock=`Сейчас идёт урок №${h.lesson?.n} «${h.subject}», до конца ${fmtDuration(h.leftSec)}. Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
@@ -2461,7 +2594,8 @@ REGION (republic/region of the student${state.region==="auto"?", auto-detected":
 REGIONAL HOLIDAYS (official regional days off, no lessons, treat like public holidays): ${regHols}. Lunar-calendar feasts may shift by ±1 day.
 UPCOMING FESTIVALS: ${festLines}
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
-SCHEDULE (current, lessons start at ${START_TIME}; "Классный час" lasts 35 min and ends at 09:05; every day there is a long 20-min break after the 3rd lesson):
+BELL TIMES (Mon: ${fmtB(bm)} | Tue–Fri: ${fmtB(bw)}). Monday 1st lesson is the class hour, 35 min by default (ends 09:05); after the 3rd lesson there is a long 20-min break.
+SCHEDULE (current):
 ${dayLines}
 HOMEWORK (last 60 days):
 ${hwLines}
