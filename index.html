@@ -218,6 +218,8 @@ font-size:13px;font-weight:700;background:var(--panel2);border:1px solid var(--s
 .inp{width:100%;background:var(--panel2);border:1px solid var(--stroke);border-radius:9px;padding:10px 12px;
 outline:none;font-size:13px;margin-bottom:8px;transition:.2s var(--ease)}
 .inp:focus{border-color:var(--stroke2);background:var(--panel3);box-shadow:0 0 0 3px rgba(255,79,216,.08)}
+select.inp{cursor:pointer}
+select.inp option{background:var(--panel2);color:var(--txt)}
 .row{display:flex;gap:8px}
 .btn{border:1px solid var(--stroke2);background:var(--panel2);border-radius:9px;padding:10px 14px;font-size:13px;
 font-weight:500;cursor:pointer;white-space:nowrap}
@@ -288,6 +290,7 @@ transition:transform .36s var(--ease2), opacity .3s var(--ease)}
 .sheet .set-row:nth-child(4){animation-delay:.11s}
 .sheet .set-row:nth-child(5){animation-delay:.14s}
 .sheet .set-row:nth-child(6){animation-delay:.17s}
+.sheet .set-row:nth-child(7){animation-delay:.2s}
 @keyframes setIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sheet .seg{animation:segIn .3s var(--ease2) both}
 .sheet .seg button{transition:background .22s var(--ease), color .22s var(--ease), transform .18s var(--ease)}
@@ -483,7 +486,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-7";
+const BUILD = "ui-8";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -502,7 +505,7 @@ const SUBJECTS = [
 "Обществознание","Химия","Физика","Литература","Астрономия","Основы безопасности и защиты Родины",
 "Проектная деятельность","Хореография","Экономика","Право","Экология","Черчение"
 ];
-const START_TIME="08:30", LESSON_MIN=45, BREAK_MIN=10, LONG_BREAK_MIN=20, LONG_BREAK_INDEX=3, LONG_BREAK_DAYS=["monday"];
+const START_TIME="08:30", LESSON_MIN=45, CLASS_HOUR_MIN=35, BREAK_MIN=10, LONG_BREAK_MIN=20, LONG_BREAK_INDEX=3;
 const DEFAULT_SCHEDULE={
 monday:["Классный час","Русский язык","Математика","Английский язык","Литературное чтение","Физическая культура"],
 tuesday:["Русский язык","Математика","Окружающий мир","Изобразительное искусство","Татарский язык"],
@@ -532,6 +535,88 @@ const FESTIVALS=[
 {m:10,d:5,icon:"🍎",official:false,ru:"День учителя",en:"Teachers' Day",dru:"Поздравляем учителей и благодарим за их труд.",den:"Celebrating teachers."},
 {m:11,d:4,icon:"🤝",official:true,ru:"День народного единства",en:"Unity Day",dru:"Государственный праздник в память о событиях 1612 года.",den:"National unity holiday."}
 ];
+const FLOATING_FEASTS={
+uraza:{icon:"🌙",ru:"Ураза-байрам",en:"Uraza Bayram (Eid al-Fitr)",
+dru:"Праздник разговения после Рамадана. Дата по лунному календарю, возможен сдвиг на ±1 день.",
+den:"End-of-Ramadan feast. Lunar-calendar date, may shift by ±1 day.",
+dates:{2025:"2025-03-30",2026:"2026-03-20",2027:"2027-03-09",2028:"2028-02-26"}},
+kurban:{icon:"🐏",ru:"Курбан-байрам",en:"Kurban Bayram (Eid al-Adha)",
+dru:"Праздник жертвоприношения. Дата по лунному календарю, возможен сдвиг на ±1 день.",
+den:"Feast of Sacrifice. Lunar-calendar date, may shift by ±1 day.",
+dates:{2025:"2025-06-06",2026:"2026-05-27",2027:"2027-05-16",2028:"2028-05-05"}},
+sagaalgan:{icon:"🎊",ru:"Сагаалган",en:"Sagaalgan (White Month)",
+dru:"Бурятский Новый год по лунному календарю («Белый месяц»). Дата может отличаться на ±1 день.",
+den:"Buryat lunar New Year (White Month). Date may shift by ±1 day.",
+dates:{2025:"2025-03-01",2026:"2026-02-18",2027:"2027-02-08",2028:"2028-01-28"}},
+tsagaan:{icon:"🎊",ru:"Цаган Сар",en:"Tsagaan Sar",
+dru:"Калмыцкий Новый год по лунному календарю. Дата может отличаться на ±1 день.",
+den:"Kalmyk lunar New Year. Date may shift by ±1 day.",
+dates:{2025:"2025-03-01",2026:"2026-02-18",2027:"2027-02-08",2028:"2028-01-28"}},
+shagaa:{icon:"🎊",ru:"Шагаа",en:"Shagaa",
+dru:"Тувинский Новый год по лунному календарю. Дата может отличаться на ±1 день.",
+den:"Tuvan lunar New Year. Date may shift by ±1 day.",
+dates:{2025:"2025-03-01",2026:"2026-02-18",2027:"2027-02-08",2028:"2028-01-28"}},
+ysyakh:{icon:"☀️",ru:"Ысыах",en:"Ysyakh",
+dru:"Якутский праздник лета и нового года в день летнего солнцестояния.",
+den:"Yakut summer-solstice / new-year festival.",
+dates:{2025:"2025-06-21",2026:"2026-06-21",2027:"2027-06-21",2028:"2028-06-21"}}
+};
+const REGIONS=[
+{id:"none",name:"Без региональных праздников",short:"—",holidays:[]},
+{id:"tatarstan",name:"Республика Татарстан",short:"Татарстан",holidays:[
+{m:8,d:30,icon:"🏛",ru:"День Республики Татарстан",en:"Republic of Tatarstan Day",dru:"Главный праздник республики — 30 августа.",den:"The main holiday of Tatarstan — August 30."},
+{m:11,d:6,icon:"📜",ru:"День Конституции Татарстана",en:"Constitution Day of Tatarstan",dru:"Конституция Татарстана принята 6 ноября 1992 года.",den:"Constitution of Tatarstan adopted on November 6, 1992."},
+"uraza","kurban"]},
+{id:"bashkortostan",name:"Республика Башкортостан",short:"Башкортостан",holidays:[
+{m:10,d:11,icon:"🏛",ru:"День Республики Башкортостан",en:"Republic of Bashkortostan Day",dru:"День республики — 11 октября.",den:"Republic Day — October 11."},
+"uraza","kurban"]},
+{id:"adygea",name:"Республика Адыгея",short:"Адыгея",holidays:[
+{m:10,d:5,icon:"🏛",ru:"День образования Республики Адыгея",en:"Adygea Republic Day",dru:"5 октября 1990 года.",den:"October 5, 1990."},
+"uraza","kurban"]},
+{id:"dagestan",name:"Республика Дагестан",short:"Дагестан",holidays:[
+{m:9,d:15,icon:"🤝",ru:"День единства народов Дагестана",en:"Unity Day of the Peoples of Dagestan",dru:"15 сентября — праздник единства народов республики.",den:"September 15 — unity of the republic's peoples."},
+"uraza","kurban"]},
+{id:"ingushetia",name:"Республика Ингушетия",short:"Ингушетия",holidays:[
+{m:6,d:4,icon:"🏛",ru:"День образования Республики Ингушетия",en:"Ingushetia Republic Day",dru:"4 июня 1992 года.",den:"June 4, 1992."},
+"uraza","kurban"]},
+{id:"kabardino",name:"Кабардино-Балкарская Республика",short:"КБР",holidays:[
+{m:3,d:28,icon:"🕊",ru:"День возрождения балкарского народа",en:"Day of Revival of the Balkar People",dru:"28 марта — день возвращения балкарского народа из депортации.",den:"March 28 — return of the Balkar people from deportation."},
+{m:9,d:1,icon:"🏛",ru:"День государственности Кабардино-Балкарии",en:"Kabardino-Balkaria Statehood Day",dru:"1 сентября.",den:"September 1."},
+"uraza","kurban"]},
+{id:"karachay",name:"Карачаево-Черкесская Республика",short:"КЧР",holidays:[
+{m:5,d:3,icon:"🕊",ru:"День возрождения карачаевского народа",en:"Day of Revival of the Karachay People",dru:"3 мая.",den:"May 3."},
+"uraza","kurban"]},
+{id:"chechnya",name:"Чеченская Республика",short:"Чечня",holidays:[
+{m:4,d:16,icon:"🕊",ru:"День мира в Чеченской Республике",en:"Peace Day in the Chechen Republic",dru:"16 апреля.",den:"April 16."},
+"uraza","kurban"]},
+{id:"chuvash",name:"Чувашская Республика",short:"Чувашия",holidays:[
+{m:6,d:24,icon:"🏛",ru:"День Республики Чувашия",en:"Chuvash Republic Day",dru:"24 июня.",den:"June 24."}]},
+{id:"sakha",name:"Республика Саха (Якутия)",short:"Якутия",holidays:[
+{m:4,d:27,icon:"🏛",ru:"День Республики Саха (Якутия)",en:"Sakha (Yakutia) Republic Day",dru:"27 апреля 1992 года.",den:"April 27, 1992."},
+"ysyakh"]},
+{id:"buryatia",name:"Республика Бурятия",short:"Бурятия",holidays:["sagaalgan"]},
+{id:"kalmykia",name:"Республика Калмыкия",short:"Калмыкия",holidays:[
+{m:4,d:5,icon:"📜",ru:"День принятия Степного Уложения (Конституции) Калмыкии",en:"Steppe Code (Constitution) Day of Kalmykia",dru:"5 апреля 1994 года.",den:"April 5, 1994."},
+"tsagaan"]},
+{id:"tyva",name:"Республика Тыва",short:"Тыва",holidays:[
+{m:8,d:15,icon:"🏛",ru:"День Республики Тыва",en:"Tyva Republic Day",dru:"15 августа.",den:"August 15."},
+"shagaa"]}
+];
+const REGION_GEO_MAP=[
+["tatarstan",/татарстан|tatarstan|казань|kazan/i],
+["bashkortostan",/башкортостан|башкирия|bashkortostan|уфа|ufa/i],
+["adygea",/адыгея|adygea|майкоп|maykop/i],
+["dagestan",/дагестан|dagestan|махачкала|makhachkala/i],
+["ingushetia",/ингушетия|ingushetia|назрань|магас|nazran|magas/i],
+["kabardino",/кабардино|kabardino|нальчик|nalchik/i],
+["karachay",/карачаево|karachay|черкесск|cherkessk/i],
+["chechnya",/чечен|chechen|грозный|grozny/i],
+["chuvash",/чуваш|chuvash|чебоксары|cheboksary/i],
+["sakha",/саха|якут|sakha|yakut|якутск|yakutsk/i],
+["buryatia",/бурят|buryat|улан-?удэ|ulan-?ude/i],
+["kalmykia",/калмык|kalmyk|элиста|elista/i],
+["tyva",/тыва|тува|tyva|tuva|кызыл|kyzyl/i]
+];
 const I18N={
 ru:{app_title:"Дневник",nav_home:"Главная",nav_schedule:"Расписание",nav_kr:"КР",nav_hol:"Каникулы",nav_fest:"Праздники",nav_edit:"Правка",nav_avg:"Балл",nav_calc:"Кальк",nav_chat:"ИИ",
 monday:"Понедельник",tuesday:"Вторник",wednesday:"Среда",thursday:"Четверг",friday:"Пятница",saturday:"Суббота",sunday:"Воскресенье",
@@ -543,6 +628,9 @@ cancel:"Отмена",save:"Сохранить",grade_for:"Оценка",add_gra
 update_grade:"Оценка изменена",del_grade:"Оценка удалена",
 absence:"Отметка Н", absence_added:"Отметка Н поставлена", absence_removed:"Отметка Н убрана", absence_tag:"Н",
 settings:"Настройки",lang:"Язык",layout:"Версия",layout_auto:"Авто",layout_mobile:"Мобильная",layout_desktop:"ПК",
+region:"Регион",region_auto:"Авто",region_now:"Сейчас",region_auto_hint:"регион определяется автоматически и сохраняется в кэш",
+region_manual_hint:"Региональные праздники отмечаются как выходные, уроков и КР в эти дни нет",
+region_saved:"Регион сохранён",region_detecting:"Определяю регион…",region_change:"Изменить",region_none:"Без региональных праздников",
 close:"Закрыть",saved:"Сохранено",hw_added:"Добавлено",hw_deleted:"Удалено",fill_fields:"Заполните поля",
 hide_done:"Скрыть выполненные Д/З",export:"Экспорт данных",import:"Импорт данных",
 exported:"Экспортировано",imported:"Импортировано",import_err:"Ошибка импорта",
@@ -601,6 +689,8 @@ tips:[
 "Кнопка «О» в строке урока открывает модалку оценки.",
 "Чтобы изменить или удалить оценку — нажми на неё в списке внутри модалки.",
 "Д/З показывается прямо под предметом в расписании.",
+"Классный час идёт до 9:05, а после 3-го урока каждый день — большая перемена 20 минут.",
+"Регион определяется автоматически; региональные праздники (Ураза-байрам, День республики и др.) — выходные.",
 "Кнопка 🎤 рядом с полем — голосовой ввод текста.",
 "В чате тоже есть голосовой ввод — нажми 🎤 и говори.",
 "В разделе «Правка» можно менять уроки: добавлять, удалять, переставлять.",
@@ -608,7 +698,7 @@ tips:[
 "На каникулы, выходные, праздники и прошлые дни КР ставить нельзя.",
 "В настройках выбери систему обучения: четверти или триместры — каникулы проставятся сами.",
 "Триместры: 3 триместра по 2 модуля, каникулы после каждого модуля.",
-"Раздел «Праздники» показывает ближайшие праздники; нажми на праздник — откроется его день в расписании.",
+"Раздел «Праздники» показывает ближайшие праздники, включая региональные; нажми на праздник — откроется его день.",
 "Кнопка «Н» ставит отметку о пропуске урока.",
 "В календаре: красная точка — КР, зелёная — Д/З, жёлтая — каникулы, розовая — праздник.",
 "В чате есть команды: /help, /hw, /tomorrow, /avg, /clear.",
@@ -624,6 +714,9 @@ cancel:"Cancel",save:"Save",grade_for:"Grade",add_grade:"Grade added",
 update_grade:"Grade updated",del_grade:"Grade deleted",
 absence:"Absence", absence_added:"Absence mark set", absence_removed:"Absence mark removed", absence_tag:"A",
 settings:"Settings",lang:"Language",layout:"Layout",layout_auto:"Auto",layout_mobile:"Mobile",layout_desktop:"PC",
+region:"Region",region_auto:"Auto",region_now:"Now",region_auto_hint:"region is detected automatically and cached",
+region_manual_hint:"Regional holidays are marked as days off — no lessons or tests on those days",
+region_saved:"Region saved",region_detecting:"Detecting region…",region_change:"Change",region_none:"No regional holidays",
 close:"Close",saved:"Saved",hw_added:"Added",hw_deleted:"Deleted",fill_fields:"Fill the fields",
 hide_done:"Hide completed homework",export:"Export data",import:"Import data",
 exported:"Exported",imported:"Imported",import_err:"Import error",
@@ -682,6 +775,8 @@ tips:[
 "'G' button in lesson row opens grade modal.",
 "To edit or delete a grade — tap it in the list inside the modal.",
 "Homework is shown right under the subject in the schedule.",
+"Class hour runs until 9:05, and every day there is a long 20-minute break after the 3rd lesson.",
+"The region is detected automatically; regional holidays (Uraza Bayram, Republic Day, etc.) are days off.",
 "🎤 button next to the field — voice input.",
 "Voice input is also available in chat — tap 🎤 and speak.",
 "In 'Edit' you can add, remove or reorder lessons.",
@@ -689,7 +784,7 @@ tips:[
 "Cannot create tests in the past, on weekends, public holidays or during breaks.",
 "In settings pick the academic system: quarters or trimesters — breaks are added automatically.",
 "Trimesters: 3 trimesters of 2 modules each, with a break after every module.",
-"The 'Festivals' section shows upcoming holidays; tap one to open its day in the schedule.",
+"The 'Festivals' section shows upcoming holidays, including regional ones; tap one to open its day.",
 "'A' button marks absence.",
 "Calendar: red dot — test, green — homework, yellow — break, pink — festival.",
 "Chat commands: /help, /hw, /tomorrow, /avg, /clear.",
@@ -730,6 +825,7 @@ scheduleOverride:LS.get("scheduleOverride",null),
 history:LS.get("history",[]),
 lang:LS.get("lang","ru"),
 layout:detectDevice(),
+region:LS.get("region","auto"),
 navCollapsed:LS.get("navCollapsed",false),
 hideDone:LS.get("hideDone",false),
 selectedDate:LS.get("selectedDate",null),
@@ -864,13 +960,108 @@ const b=academicBreaks().filter(b=>b.from>tk).sort((a,b)=>a.from.localeCompare(b
 if(!b) return null;
 return {name:state.lang==="en"?b.en:b.ru,from:b.from,days:daysBetweenInclusive(tk,b.from)-1};
 }
+function regionFromSubjects(){
+const sched=currentSchedule();
+const all=ALL_DAYS.flatMap(d=>sched[d]||[]).map(s=>String(s).toLowerCase());
+const has=(re)=>all.some(s=>re.test(s));
+if(has(/татарск/)) return "tatarstan";
+if(has(/башкирск/)) return "bashkortostan";
+if(has(/чеченск/)) return "chechnya";
+if(has(/чувашск/)) return "chuvash";
+if(has(/якутск/)) return "sakha";
+if(has(/бурятск/)) return "buryatia";
+if(has(/калмыцк/)) return "kalmykia";
+if(has(/тувинск/)) return "tyva";
+if(has(/дагестан/)) return "dagestan";
+if(has(/ингушск/)) return "ingushetia";
+if(has(/кабардин/)) return "kabardino";
+if(has(/карачаев/)) return "karachay";
+if(has(/адыгей/)) return "adygea";
+return "none";
+}
+function activeRegionId(){
+if(state.region && state.region!=="auto") return state.region;
+const c=LS.get("regionDetected",null);
+if(c && typeof c.id==="string" && REGIONS.some(r=>r.id===c.id)) return c.id;
+return regionFromSubjects();
+}
+function activeRegion(){ return REGIONS.find(r=>r.id===activeRegionId())||REGIONS[0]; }
+function regionHolidaysForYear(year){
+const reg=activeRegion();
+if(!reg||!Array.isArray(reg.holidays)) return [];
+const out=[];
+reg.holidays.forEach(h=>{
+if(typeof h==="string"){
+const f=FLOATING_FEASTS[h]; if(!f) return;
+const key=f.dates&&f.dates[year]; if(!key) return;
+const d=keyToDate(key);
+out.push({m:d.getMonth()+1,d:d.getDate(),key,icon:f.icon,official:true,regional:true,ru:f.ru,en:f.en,dru:f.dru,den:f.den});
+}else{
+out.push({...h,key:dateKey(new Date(year,h.m-1,h.d)),official:true,regional:true});
+}
+});
+return out;
+}
+function regionFromGeoString(s){
+const str=String(s||"");
+for(const [id,re] of REGION_GEO_MAP){ if(re.test(str)) return id; }
+return null;
+}
+function regionFromTimezone(){
+try{
+const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||"").toLowerCase();
+if(/yakutsk/.test(tz)) return "sakha";
+if(/ulan_?ude/.test(tz)) return "buryatia";
+if(/kyzyl/.test(tz)) return "tyva";
+}catch{}
+return null;
+}
+let regionDetectPromise=null;
+function detectRegion(force){
+const cached=LS.get("regionDetected",null);
+if(!force && cached && typeof cached.id==="string" && Date.now()-(cached.ts||0) < 30*86400000) return Promise.resolve(cached);
+if(regionDetectPromise && !force) return regionDetectPromise;
+regionDetectPromise=(async()=>{
+let id=null,source="geo",place="";
+try{
+const ctrl=new AbortController();
+const t=setTimeout(()=>ctrl.abort(),6000);
+const resp=await fetch("https://ipwho.is/",{signal:ctrl.signal,cache:"no-store"});
+clearTimeout(t);
+const j=await resp.json();
+if(j && j.success!==false){
+place=[j.region,j.city].filter(Boolean).join(", ");
+if(j.country_code==="RU"){
+id=regionFromGeoString(j.region)||regionFromGeoString(j.city)||"none";
+}else{ id="none"; }
+}
+}catch(e){}
+if(!id){ id=regionFromTimezone(); if(id) source="tz"; }
+if(!id){ id=regionFromSubjects(); source=id!=="none"?"schedule":"default"; }
+const res={id,source,place,ts:Date.now()};
+LS.set("regionDetected",res);
+regionDetectPromise=null;
+return res;
+})();
+return regionDetectPromise;
+}
+function regionFestivalOn(key){
+const d=keyToDate(key);const y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate();
+const h=regionHolidaysForYear(y).find(h=>h.m===m&&h.d===dd);
+if(!h) return null;
+return {...h,name:state.lang==="en"?(h.en||h.ru):h.ru,desc:state.lang==="en"?(h.den||h.dru):h.dru,regional:true,regionName:activeRegion().name};
+}
 function festivalOn(key){
 const d=keyToDate(key);const m=d.getMonth()+1,dd=d.getDate();
-const f=FESTIVALS.find(f=>f.m===m&&f.d===dd);
-if(f) return {...f,name:state.lang==="en"?f.en:f.ru,desc:state.lang==="en"?f.den:f.dru};
-if(m===1&&dd>=2&&dd<=8) return {m,d:dd,icon:"🎄",official:true,
+const fed=FESTIVALS.find(f=>f.m===m&&f.d===dd);
+const fedOfficial=fed&&fed.official?{...fed,name:state.lang==="en"?fed.en:fed.ru,desc:state.lang==="en"?fed.den:fed.dru}:null;
+const ny=(m===1&&dd>=2&&dd<=8)?{m,d:dd,icon:"🎄",official:true,
 name:state.lang==="en"?"New Year holidays":"Новогодние каникулы",
-desc:state.lang==="en"?"Official winter holidays.":"Государственные новогодние выходные."};
+desc:state.lang==="en"?"Official winter holidays.":"Государственные новогодние выходные."}:null;
+const reg=regionFestivalOn(key);
+const pick=fedOfficial||ny||reg;
+if(pick) return pick;
+if(fed) return {...fed,name:state.lang==="en"?fed.en:fed.ru,desc:state.lang==="en"?fed.den:fed.dru};
 return null;
 }
 function isOfficialHolidayDate(k){ const f=festivalOn(k); return !!(f&&f.official); }
@@ -881,7 +1072,20 @@ let d=new Date(now.getFullYear(),f.m-1,f.d);
 if(dateKey(d)<tk) d=new Date(now.getFullYear()+1,f.m-1,f.d);
 const key=dateKey(d);
 return {...f,key,days:daysBetweenInclusive(tk,key)-1,name:state.lang==="en"?f.en:f.ru,desc:state.lang==="en"?f.den:f.dru};
-}).sort((a,b)=>a.days-b.days);
+});
+const reg=activeRegion();
+if(reg && Array.isArray(reg.holidays) && reg.holidays.length){
+const seen=new Set();
+[now.getFullYear(),now.getFullYear()+1].forEach(y=>{
+regionHolidaysForYear(y).forEach(h=>{
+const key=h.key||dateKey(new Date(y,h.m-1,h.d));
+if(key<tk) return;
+const uid2=h.ru+"|"+key; if(seen.has(uid2)) return; seen.add(uid2);
+arr.push({...h,key,days:daysBetweenInclusive(tk,key)-1,name:state.lang==="en"?(h.en||h.ru):h.ru,desc:state.lang==="en"?(h.den||h.dru):h.dru,regional:true});
+});
+});
+}
+arr.sort((a,b)=>a.days-b.days);
 return limit?arr.slice(0,limit):arr;
 }
 function weekDateMap(){
@@ -895,17 +1099,21 @@ function hhmmToMin(s){const[h,m]=s.split(":").map(Number);return h*60+m}
 function minToHhmm(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 function nowSec(){const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()}
+function isClassHour(subject){
+const s=String(subject||"").toLowerCase().replace(/[.\s]/g,"");
+return s==="клчас"||s==="классныйчас";
+}
 function buildDay(dayKey){
 const list=dayLessons(dayKey);
 let t=hhmmToMin(START_TIME);
 const out=[];
-const longDay=LONG_BREAK_DAYS.includes(dayKey);
 list.forEach((subject,i)=>{
-const start=t,end=start+LESSON_MIN;
+const dur=isClassHour(subject)?CLASS_HOUR_MIN:LESSON_MIN;
+const start=t,end=start+dur;
 out.push({n:i+1,subject,start:minToHhmm(start),end:minToHhmm(end),startMin:start,endMin:end});
 t=end;
 if(i<list.length-1){
-const isLong=longDay&&(i+1)===LONG_BREAK_INDEX;
+const isLong=(i+1)===LONG_BREAK_INDEX;
 const br=isLong?LONG_BREAK_MIN:BREAK_MIN;
 out.push({break:true,minutes:br,start:minToHhmm(t),end:minToHhmm(t+br),isLong});
 t+=br;
@@ -1327,9 +1535,9 @@ const metaRight=dayOff?(holNow?T("hol_title"):T("fest_official")):`${START_TIME}
 const festSuffix=(fest&&!holNow)?` · ${T("fest_banner").toLowerCase()}`:"";
 html+=`<div class="card ${animate?'enter':''}"><h2>${heading}<span class="r">${monthName} · ${metaRight}${festSuffix}</span></h2>`;
 if(holNow) html+=`<div class="empty" style="color:var(--hol)">${T("hol_title")}</div>`;
-else if(fest&&fest.official) html+=`<div class="empty" style="color:var(--accent)">${fest.icon} ${T("fest_banner")}: ${esc(fest.name)}</div>`;
+else if(fest&&fest.official) html+=`<div class="empty" style="color:var(--accent)">${fest.icon} ${T("fest_banner")}: ${esc(fest.name)}${fest.regional?` · ${esc(activeRegion().short||activeRegion().name)}`:""}</div>`;
 else{
-if(fest) html+=`<div class="fest-line">${fest.icon} ${esc(fest.name)}</div>`;
+if(fest) html+=`<div class="fest-line">${fest.icon} ${esc(fest.name)}${fest.regional?` · ${esc(activeRegion().short||activeRegion().name)}`:""}</div>`;
 if(!list.length) html+=`<div class="empty">${T("day_off")}</div>`;
 else list.forEach(item=>{
 if(item.break){
@@ -1740,7 +1948,18 @@ openModal(); paint();
 function renderFest(animate){
 const el=viewEls.fest;
 const items=upcomingFestivals();
-let html=`<div class="card ${animate?'enter':''}"><h2>${T("fest_title")}<span class="r">${items.length}</span></h2>`;
+const reg=activeRegion();
+const det=LS.get("regionDetected",null);
+const regLine = reg.id==="none" ? T("region_none") : `${reg.name}${state.region==="auto"?` · ${T("region_auto").toLowerCase()}`:""}`;
+let html=`<div class="card ${animate?'enter':''}" style="padding:11px 13px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700">${T("region")}</span>
+<span style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--accent);text-align:right">${esc(regLine)}</span>
+<button class="btn sm ghost" id="regChange" style="padding:6px 10px">${T("region_change")}</button>
+</div>
+${det&&det.place?`<div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(det.place)}</div>`:""}
+</div>`;
+html+=`<div class="card ${animate?'enter':''}"><h2>${T("fest_title")}<span class="r">${items.length}</span></h2>`;
 items.forEach((f,i)=>{
 const dObj=keyToDate(f.key);
 const when=f.days===0?T("fest_today"):f.days===1?T("fest_tomorrow"):`${T("fest_in")} ${f.days} ${T("fest_days")}`;
@@ -1748,7 +1967,7 @@ html+=`<div class="fest-item" style="animation-delay:${i*25}ms" data-festdate="$
 <div class="fest-ic">${f.icon}</div>
 <div class="fest-body">
 <div class="fest-name">${esc(f.name)}${f.official?`<span class="fest-tag off">${T("fest_official")}</span>`:`<span class="fest-tag school">${T("fest_school")}</span>`}</div>
-<div class="fest-desc">${esc(f.desc)}</div>
+<div class="fest-desc">${f.regional?esc(reg.short||reg.name)+" · ":""}${esc(f.desc)}</div>
 <div class="fest-when">${dObj.getDate()} ${T("months")[dObj.getMonth()]} · ${when}</div>
 </div>
 </div>`;
@@ -1756,6 +1975,7 @@ html+=`<div class="fest-item" style="animation-delay:${i*25}ms" data-festdate="$
 html+=`</div>`;
 el.innerHTML=html;
 if(animate) el.classList.add("view-enter");
+const rc=el.querySelector("#regChange"); if(rc) rc.onclick=openSettings;
 el.querySelectorAll("[data-festdate]").forEach(b=>b.onclick=()=>{
 selectedDate=b.dataset.festdate;
 state.selectedDate=selectedDate; save("selectedDate");
@@ -2057,9 +2277,26 @@ function currentPersona(){ return (state.customPrompt && state.customPrompt.trim
 function openSettings(){
 const lang=state.lang;
 const custom=state.customPrompt||"";
+const regSel=state.region||"auto";
+const effReg=activeRegion();
+const det=LS.get("regionDetected",null);
+const autoLabel=T("region_auto")+(effReg.id!=="none"?` · ${effReg.short||effReg.name}`:"");
+const regionHint = regSel==="auto"
+? `${T("region_now")}: ${effReg.name}${det&&det.place?` (${det.place})`:""} · ${T("region_auto_hint")}`
+: T("region_manual_hint");
 sheet.innerHTML=`<h3>${T("settings")}</h3>
 <div class="set-row"><div class="set-label">${T("lang")}</div>
 <div class="seg" id="segLang"><button data-lang="ru" class="${lang==='ru'?'on':''}">RU</button><button data-lang="en" class="${lang==='en'?'on':''}">EN</button></div></div>
+<div class="set-row" style="display:block">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+<div class="set-label">${T("region")}</div>
+<select class="inp" id="regionSel" style="width:auto;max-width:240px;margin-bottom:0">
+<option value="auto" ${regSel==='auto'?'selected':''}>${esc(autoLabel)}</option>
+${REGIONS.map(r=>`<option value="${r.id}" ${regSel===r.id?'selected':''}>${esc(r.name)}</option>`).join("")}
+</select>
+</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45">${esc(regionHint)}</div>
+</div>
 <div class="set-row" style="display:block">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
 <div class="set-label">${T("academic")}</div>
@@ -2099,6 +2336,13 @@ applyAcademicHolidays();
 applyI18n(); renderAll(); toast(T("saved"));
 setTimeout(()=>{ if(modalOpen) openSettings(); }, 60);
 });
+const regionSelEl=$("#regionSel");
+if(regionSelEl) regionSelEl.onchange=async()=>{
+state.region=regionSelEl.value; save("region");
+if(state.region==="auto"){ toast(T("region_detecting")); await detectRegion(true); }
+applyI18n(); renderAll(); toast(T("region_saved"));
+setTimeout(()=>{ if(modalOpen) openSettings(); }, 60);
+};
 sheet.querySelectorAll("#segAcademic button").forEach(b=>b.onclick=()=>{
 if(state.academicSystem===b.dataset.ac) return;
 state.academicSystem=b.dataset.ac; save("academicSystem");
@@ -2124,7 +2368,7 @@ if(exp) exp.onclick=()=>{
 const data={
 schemaVersion:SCHEMA_VERSION,
 hw:state.hw, grades:state.grades, krs:state.krs, holidays:state.holidays, absences:state.absences,
-scheduleOverride:state.scheduleOverride, history:state.history, lang:state.lang, layout:state.layout,
+scheduleOverride:state.scheduleOverride, history:state.history, lang:state.lang, layout:state.layout, region:state.region,
 navCollapsed:state.navCollapsed, hideDone:state.hideDone, selectedDate:state.selectedDate, customPrompt:state.customPrompt,
 academicSystem:state.academicSystem
 };
@@ -2155,12 +2399,13 @@ if(Array.isArray(data.history)) state.history=data.history;
 if(typeof data.lang==="string") state.lang=data.lang;
 if(data.layout==="desktop"||data.layout==="mobile") state.layout=data.layout;
 else state.layout=resolveLayout();
+if(typeof data.region==="string") state.region=data.region;
 if(typeof data.navCollapsed==="boolean") state.navCollapsed=data.navCollapsed;
 if(typeof data.hideDone==="boolean") state.hideDone=data.hideDone;
 if(typeof data.selectedDate==="string"){ state.selectedDate=data.selectedDate; selectedDate=data.selectedDate; calendarWeekStart=mondayOf(keyToDate(selectedDate)); }
 if(typeof data.customPrompt==="string") state.customPrompt=data.customPrompt;
 if(data.academicSystem==="quarters"||data.academicSystem==="trimesters") state.academicSystem=data.academicSystem;
-["hw","grades","krs","holidays","absences","scheduleOverride","history","lang","layout","navCollapsed","hideDone","selectedDate","customPrompt","academicSystem"].forEach(k=>save(k));
+["hw","grades","krs","holidays","absences","scheduleOverride","history","lang","layout","region","navCollapsed","hideDone","selectedDate","customPrompt","academicSystem"].forEach(k=>save(k));
 migrateNames();
 applyAcademicHolidays();
 applyLayout(); applyI18n(); renderAll(); toast(T("imported"));
@@ -2189,6 +2434,11 @@ const absLines=state.absences.length?state.absences.map(a=>`- [${a.date}] ${a.su
 const ov=overallAvg();
 const h=heroData();
 const fest=festivalOn(todayDateKey());
+const reg=activeRegion();
+const yy=new Date().getFullYear();
+const regHols=[...regionHolidaysForYear(yy),...regionHolidaysForYear(yy+1)]
+.filter(h=>h.key>=todayDateKey()).sort((a,b)=>a.key.localeCompare(b.key)).slice(0,6)
+.map(h=>`${state.lang==="en"?(h.en||h.ru):h.ru} (${h.key})`).join("; ")||"—";
 let nowBlock="";
 if(h.type==="now"){
 nowBlock=`Сейчас идёт урок №${h.lesson?.n} «${h.subject}», до конца ${fmtDuration(h.leftSec)}. Всего уроков сегодня: ${h.total}. Первый урок в ${h.start}, последний звонок в ${h.end}.`;
@@ -2199,17 +2449,19 @@ nowBlock=`Уроки на сегодня закончились. Последн�
 } else {
 nowBlock=fest&&fest.official?`Сегодня праздник — ${fest.name}. Уроков нет.`:(isHoliday(todayDateKey())?"Сегодня каникулы, уроков нет.":"Сегодня уроков нет (выходной).");
 }
-const festLines=upcomingFestivals(4).map(f=>`${f.name} (${f.key}${f.official?", official day off":""})`).join("; ");
+const festLines=upcomingFestivals(4).map(f=>`${f.name} (${f.key}${f.official?", official day off":""}${f.regional?", regional":""})`).join("; ");
 return `${currentPersona()}
 Selected date in calendar: ${selectedDate}; today: ${todayDateKey()}; current time: ${new Date().toTimeString().slice(0,5)}.
 DATE MAP (weekday=date for the next 8 days, use it to resolve "понедельник/завтра/послезавтра" correctly): ${weekDateMap()}
 Overall average grade: ${ov!==null?ov.toFixed(2):"—"}.
 ACADEMIC SYSTEM: ${state.academicSystem==="trimesters"?"trimesters (3 trimesters, 2 modules each, 6 modules total, breaks after each module)":"quarters (4 quarters)"}. Current period: ${currentPeriodLabel()}.
-${fest?`TODAY IS A HOLIDAY/FESTIVAL: ${fest.name}${fest.official?" (official day off, no lessons)":""}.`:""}
+${fest?`TODAY IS A HOLIDAY/FESTIVAL: ${fest.name}${fest.official?" (official day off, no lessons)":""}${fest.regional?` (regional holiday of ${reg.name})`:""}.`:""}
 PUBLIC HOLIDAYS (official days off, no lessons): Jan 1–8, Feb 23, Mar 8, May 1, May 9, Jun 12, Nov 4.
+REGION (republic/region of the student${state.region==="auto"?", auto-detected":""}): ${reg.name}.
+REGIONAL HOLIDAYS (official regional days off, no lessons, treat like public holidays): ${regHols}. Lunar-calendar feasts may shift by ±1 day.
 UPCOMING FESTIVALS: ${festLines}
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
-SCHEDULE (current, lessons start at ${START_TIME}; Monday has a long 20-min break after the 3rd lesson):
+SCHEDULE (current, lessons start at ${START_TIME}; "Классный час" lasts 35 min and ends at 09:05; every day there is a long 20-min break after the 3rd lesson):
 ${dayLines}
 HOMEWORK (last 60 days):
 ${hwLines}
@@ -2241,8 +2493,8 @@ Supported actions:
 - {"type":"remove_holiday","from":"YYYY-MM-DD"} or {"type":"remove_holiday","name":"..."}
 Rules:
 - Grade signs "+" and "−" are praise/remark only and DO NOT affect the average grade.
-- Never create tests (КР) in the past, on weekends, during breaks, or on official public holidays.
-- On official public holidays and during breaks there are no lessons.
+- Never create tests (КР) in the past, on weekends, during breaks, or on official public/regional holidays.
+- On official public holidays, regional holidays and during breaks there are no lessons.
 - You know how many minutes until the next lesson / until the current lesson ends / when lessons ended. Use it if the user asks "сколько до урока/до конца/во сколько закончились уроки".
 - If the user already answered clarifying questions (e.g. said the day and text), apply the action immediately without asking again.
 - Never show technical errors or raw HTTP codes to the user.
@@ -2631,6 +2883,16 @@ migrateNames();
 LS.set("schemaVersion", SCHEMA_VERSION);
 applyAcademicHolidays();
 applyLayout(); applyI18n(); setView("home"); tickClock(); setInterval(tickClock,1000);
+if(state.region==="auto"){
+const before=activeRegionId();
+detectRegion(false).then(res=>{
+if(res && activeRegionId()!==before){
+applyI18n(); renderAll();
+const reg=activeRegion();
+if(reg.id!=="none") toast(`${T("region")}: ${reg.name}`);
+}
+}).catch(()=>{});
+}
 }catch(err){
 console.error(err);
 document.body.innerHTML += `<div style="position:fixed;bottom:0;left:0;right:0;background:#3a0d0d;color:#ffd4d4;padding:10px;font:12px monospace;z-index:999">Ошибка запуска: ${err.message}</div>`;
