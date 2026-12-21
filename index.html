@@ -487,7 +487,7 @@ body.desktop .chat-wrap{height:calc(100vh - 104px)}
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script>
 const SCHEMA_VERSION = 2;
-const BUILD = "ui-9";
+const BUILD = "ui-10";
 const API_URL = "https://diary-proxy.aceburek652.workers.dev/api/chat";
 const TEXT_MODEL = "am/free";
 const MODEL_CHAIN = [
@@ -684,7 +684,7 @@ academic_applied:"Система изменена · каникулы обнов
 edit_title:"Изменить расписание",edit_day:"День",edit_add:"Добавить урок",edit_reset:"Сброс дня",
 edit_added:"Урок добавлен",edit_removed:"Урок удалён",edit_reset_done:"День сброшен к стандартному",
 edit_pick_subj:"Выбери предмет",edit_or_custom:"Или впиши свой",
-bells_title:"Расписание звонков",bells_hint:"классный час — 35 мин",bells_tab_mon:"ПН",bells_tab_week:"ВТ-ПТ",
+bells_title:"Расписание звонков",bells_hint:"классный час — 35 мин",bells_tab_mon:"ПН",bells_tab_week:"ВТ-СБ",
 lesson_word:"Урок",bell_break:"Перемена",bell_reset:"Сброс звонков",bell_reset_done:"Звонки сброшены",
 bell_saved:"Звонки обновлены",bell_bad_time:"Проверь время: конец должен быть позже начала",
 home_today_lessons:"Уроки сегодня",home_today_hw:"Домашние задания",home_all_days:"Все дни →",
@@ -711,7 +711,7 @@ tips:[
 "Кнопка «О» в строке урока открывает модалку оценки.",
 "Чтобы изменить или удалить оценку — нажми на неё в списке внутри модалки.",
 "Д/З показывается прямо под предметом в расписании.",
-"В «Правке» есть расписание звонков: вкладки ПН и ВТ-ПТ, время уроков и перемены до 6 уроков.",
+"В «Правке» есть расписание звонков: режимы ПН и ВТ-СБ, время уроков и перемены до 6 уроков.",
 "Классный час в понедельник по стандарту идёт 35 минут (до 9:05), после 3-го урока — большая перемена 20 минут.",
 "Регион определяется автоматически; региональные праздники (Ураза-байрам, День республики и др.) — выходные.",
 "Кнопка 🎤 рядом с полем — голосовой ввод текста.",
@@ -774,7 +774,7 @@ academic_applied:"System changed · breaks updated",academic_now:"Current period
 edit_title:"Edit schedule",edit_day:"Day",edit_add:"Add lesson",edit_reset:"Reset day",
 edit_added:"Lesson added",edit_removed:"Lesson removed",edit_reset_done:"Day reset to default",
 edit_pick_subj:"Pick a subject",edit_or_custom:"Or type your own",
-bells_title:"Bell schedule",bells_hint:"class hour — 35 min",bells_tab_mon:"Mon",bells_tab_week:"Tue–Fri",
+bells_title:"Bell schedule",bells_hint:"class hour — 35 min",bells_tab_mon:"Mon",bells_tab_week:"Tue–Sat",
 lesson_word:"Lesson",bell_break:"Break",bell_reset:"Reset bells",bell_reset_done:"Bells reset",
 bell_saved:"Bells updated",bell_bad_time:"Check the time: end must be after start",
 home_today_lessons:"Today's lessons",home_today_hw:"Homework",home_all_days:"All days →",
@@ -801,7 +801,7 @@ tips:[
 "'G' button in lesson row opens grade modal.",
 "To edit or delete a grade — tap it in the list inside the modal.",
 "Homework is shown right under the subject in the schedule.",
-"In 'Edit' there is a bell schedule: Mon and Tue–Fri tabs, lesson times and breaks for up to 6 lessons.",
+"In 'Edit' there is a bell schedule: Mon and Tue–Sat modes, lesson times and breaks for up to 6 lessons.",
 "Monday class hour is 35 minutes by default (until 9:05); after the 3rd lesson there is a long 20-minute break.",
 "The region is detected automatically; regional holidays (Uraza Bayram, Republic Day, etc.) are days off.",
 "🎤 button next to the field — voice input.",
@@ -2255,7 +2255,7 @@ el.innerHTML=`<div class="calc ${animate?'enter':''}">
 <button class="fn" data-k="C">C</button>
 <button class="fn" data-k="(">(</button>
 <button class="fn" data-k=")">)</button>
-<button class="fn" data-k="⌫"></button>
+<button class="fn" data-k="⌫">⌫</button>
 <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
 <button class="op" data-k="÷">÷</button>
 <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
@@ -2594,7 +2594,7 @@ REGION (republic/region of the student${state.region==="auto"?", auto-detected":
 REGIONAL HOLIDAYS (official regional days off, no lessons, treat like public holidays): ${regHols}. Lunar-calendar feasts may shift by ±1 day.
 UPCOMING FESTIVALS: ${festLines}
 СОСТОЯНИЕ УРОКОВ СЕЙЧАС: ${nowBlock}
-BELL TIMES (Mon: ${fmtB(bm)} | Tue–Fri: ${fmtB(bw)}). Monday 1st lesson is the class hour, 35 min by default (ends 09:05); after the 3rd lesson there is a long 20-min break.
+BELL TIMES (Mon: ${fmtB(bm)} | Tue–Sat: ${fmtB(bw)}). Monday 1st lesson is the class hour, 35 min by default (ends 09:05); after the 3rd lesson there is a long 20-min break.
 SCHEDULE (current):
 ${dayLines}
 HOMEWORK (last 60 days):
