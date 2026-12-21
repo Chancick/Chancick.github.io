@@ -59,7 +59,7 @@ async fn main() {
     let app = Router::new()
         .route("/api/chat", post(chat_proxy))
         .route("/api/health", get(health))
-        // Явные маршруты для иконки (чтобы работало и из dist/, и из корня)
+        // Явно отдаём иконку, если браузер просит /icon.ico или /favicon.ico
         .route("/icon.ico", get(icon_ico))
         .route("/favicon.ico", get(icon_ico))
         .nest_service("/", serve_dir)
@@ -91,7 +91,7 @@ async fn fallback_to_index() -> impl IntoResponse {
 }
 
 async fn icon_ico() -> impl IntoResponse {
-    // Сначала ищем в dist/, потом рядом с бинарником
+    // Ищем icon.ico в dist/, рядом с бинарником и в корне проекта
     let candidates = [
         PathBuf::from("dist/icon.ico"),
         std::env::current_exe()
