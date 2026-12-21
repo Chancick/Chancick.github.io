@@ -706,7 +706,7 @@ exported:"Экспортировано",imported:"Импортировано",im
 week_progress:"Выполнено за неделю",
 prompt_title:"Промт ИИ (характер)",prompt_hint:"Напиши, каким должен быть ИИ. Данные дневника всё равно передаются.",
 prompt_reset:"Сбросить промт",prompt_reset_done:"Промт сброшен",prompt_saved:"Промт сохранён",prompt_default:"По умолчанию",
-chat_intro:"Привет! 👋 Я ИИ-помощник по дневнику 😊 Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З. Команды: /help",
+chat_intro:"Привет! 👋 Я ИИ-помощник по дневнику 😊 Могу посмотреть расписание, подсказать средний балл, добавить или удалить Д/З, посмотреть фото 📎. Команды: /help",
 chat_placeholder:"Спроси про ДЗ или расписание… (/help)",
 err_req:"Ошибка запроса: ",err_empty:"Пустой ответ от сервера",
 err_timeout:"ИИ задумался слишком долго — я остановил ожидание. Попробуй ещё раз 🙂",
@@ -769,6 +769,7 @@ tips:[
 "Контрольные работы (КР) учитываются в среднем так же, как обычные оценки.",
 "Кнопка «О» в строке урока открывает модалку оценки, «Н» ставит пропуск.",
 "Д/З показывается прямо под предметом в расписании, кнопка 🎤 — голосовой ввод.",
+"Кнопка 📎 в чате прикрепляет фото — ИИ его видит и отвечает по нему.",
 "Регион определяется автоматически; региональные праздники — выходные.",
 "На каникулы, выходные, праздники и прошлые дни КР ставить нельзя.",
 "В настройках выбери систему обучения: четверти или триместры — каникулы проставятся сами.",
@@ -795,7 +796,7 @@ exported:"Exported",imported:"Imported",import_err:"Import error",
 week_progress:"Done this week",
 prompt_title:"AI prompt (persona)",prompt_hint:"Write how the AI should behave. Diary data is still passed.",
 prompt_reset:"Reset prompt",prompt_reset_done:"Prompt reset",prompt_saved:"Prompt saved",prompt_default:"Default",
-chat_intro:"Hi! 👋 I'm your diary AI assistant 😊 I can check the schedule, average grade, add or delete homework. Commands: /help",
+chat_intro:"Hi! 👋 I'm your diary AI assistant 😊 I can check the schedule, average grade, add or delete homework, and look at photos 📎. Commands: /help",
 chat_placeholder:"Ask about homework or schedule… (/help)",
 err_req:"Request error: ",err_empty:"Empty response from server",
 err_timeout:"The AI thought for too long — I stopped waiting. Please try again 🙂",
@@ -858,6 +859,7 @@ tips:[
 "Tests count in the average the same as regular grades.",
 "'G' opens the grade modal, 'A' marks an absence.",
 "Homework is shown right under the subject; 🎤 is voice input.",
+"The 📎 button in chat attaches a photo — the AI sees it and answers about it.",
 "The region is detected automatically; regional holidays are days off.",
 "Cannot create tests in the past, on weekends, holidays or during breaks.",
 "In settings pick quarters or trimesters — breaks are added automatically.",
@@ -1778,7 +1780,7 @@ toast(T("hw_added"));
 });
 });
 if(focusSubj && focusDate){
-const again=el.querySelector(`.hw-inp[data-subj="${CSS.escape(focusSubj)}"][data-date="${CSS.escape(focusDate)}"]`);
+const again=el.querySelector(`.hw-inp[data-subj="${CSS.escape(focusSubj)}"][data-date="${focusDate}"]`);
 if(again){ again.focus(); again.scrollIntoView({block:"nearest"}); }
 }
 const gb=el.querySelector("#goBells");
@@ -2760,7 +2762,7 @@ BREAKS (каникулы):
 ${holLines}
 ABSENCES (Н):
 ${absLines}
-INTERNET: you may have a Google Search tool available. Use it for fresh facts, news, or anything outside the diary data; cite briefly what you found. If the user attached a photo, look at it carefully and answer about it.
+INTERNET: you may have a Google Search tool available. Use it for fresh facts, news, or anything outside the diary data; briefly mention what you found. If the user attached a photo, look at it carefully and answer about it.
 IMPORTANT — ACTIONS FORMAT:
 Return actions as a JSON object with key "actions" (array). You MAY wrap it in a code block with triple backticks (\`\`\`json ... \`\`\`) OR return it without backticks — the app will detect and apply both.
 Example (with backticks):
