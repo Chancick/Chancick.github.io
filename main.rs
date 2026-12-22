@@ -37,7 +37,7 @@ async fn main() {
 
     let api_key = std::env::var("ANYMODEL_KEY").expect("ANYMODEL_KEY is required in .env");
     let api_url = std::env::var("ANYMODEL_URL")
-        .unwrap_or_else(|_| "https://anymodel.org/v1/chat/completions".into());
+        .unwrap_or_else(|_| "https://generativelanguage.googleapis.com/v1beta".into());
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|p| p.parse().ok())
